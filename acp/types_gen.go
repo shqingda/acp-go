@@ -4,6 +4,7 @@ package acp
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/shqingda/acp-go/jsonrpc"
 )
 
@@ -31,6 +32,28 @@ type AgentAuthCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes AgentAuthCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AgentAuthCapabilities) UnmarshalJSON(data []byte) error {
+	type plain AgentAuthCapabilities
+	var aux struct {
+		*plain
+		Status json.RawMessage `json:"status"`
+		Meta   json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Status != nil {
+		decodeOrDefault(aux.Status, &x.Status)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // AgentCapabilities — Capabilities supported by the Agent.
@@ -61,6 +84,32 @@ type AgentCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes AgentCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AgentCapabilities) UnmarshalJSON(data []byte) error {
+	type plain AgentCapabilities
+	var aux struct {
+		*plain
+		Session json.RawMessage `json:"session"`
+		Auth    json.RawMessage `json:"auth"`
+		Meta    json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Session != nil {
+		decodeOrDefault(aux.Session, &x.Session)
+	}
+	if aux.Auth != nil {
+		decodeOrDefault(aux.Auth, &x.Auth)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // AgentMessage — An Agent message upsert.
@@ -94,6 +143,30 @@ type AgentMessage struct {
 	Meta Patch[Meta] `json:"_meta,omitzero"`
 }
 
+// UnmarshalJSON decodes AgentMessage, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AgentMessage) UnmarshalJSON(data []byte) error {
+	type plain AgentMessage
+	var aux struct {
+		*plain
+		Content json.RawMessage `json:"content"`
+		Meta    json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Content != nil {
+		if err := decodePatchItems[ContentBlock](aux.Content, &x.Content, true); err != nil {
+			return fmt.Errorf("AgentMessage.content: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // AgentThought — An Agent thought or reasoning message upsert.
 //
 // Only `messageId` is required. `content` has patch semantics:
@@ -125,6 +198,30 @@ type AgentThought struct {
 	Meta Patch[Meta] `json:"_meta,omitzero"`
 }
 
+// UnmarshalJSON decodes AgentThought, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AgentThought) UnmarshalJSON(data []byte) error {
+	type plain AgentThought
+	var aux struct {
+		*plain
+		Content json.RawMessage `json:"content"`
+		Meta    json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Content != nil {
+		if err := decodePatchItems[ContentBlock](aux.Content, &x.Content, true); err != nil {
+			return fmt.Errorf("AgentThought.content: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // Annotations — Optional annotations for the Client. The Client can use annotations to inform how objects are used or displayed
 type Annotations struct {
 	// Intended recipients for this content, such as the user or assistant.
@@ -150,6 +247,38 @@ type Annotations struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes Annotations, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Annotations) UnmarshalJSON(data []byte) error {
+	type plain Annotations
+	var aux struct {
+		*plain
+		Audience     json.RawMessage `json:"audience"`
+		LastModified json.RawMessage `json:"lastModified"`
+		Priority     json.RawMessage `json:"priority"`
+		Meta         json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Audience != nil {
+		if err := decodeSliceItems[Role](aux.Audience, &x.Audience, true); err != nil {
+			return fmt.Errorf("Annotations.audience: %w", err)
+		}
+	}
+	if aux.LastModified != nil {
+		decodeOrDefault(aux.LastModified, &x.LastModified)
+	}
+	if aux.Priority != nil {
+		decodeOrDefault(aux.Priority, &x.Priority)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // AudioContent — Audio provided to or from an LLM.
 type AudioContent struct {
 	// Base64-encoded media payload.
@@ -166,6 +295,28 @@ type AudioContent struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes AudioContent, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AudioContent) UnmarshalJSON(data []byte) error {
+	type plain AudioContent
+	var aux struct {
+		*plain
+		Annotations json.RawMessage `json:"annotations"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Annotations != nil {
+		decodeOrDefault(aux.Annotations, &x.Annotations)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // AuthAccount — An account or credential the Agent has configured, such as a signed-in user
@@ -212,6 +363,44 @@ type AuthAccount struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes AuthAccount, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AuthAccount) UnmarshalJSON(data []byte) error {
+	type plain AuthAccount
+	var aux struct {
+		*plain
+		Description  json.RawMessage `json:"description"`
+		Active       json.RawMessage `json:"active"`
+		Name         json.RawMessage `json:"name"`
+		Email        json.RawMessage `json:"email"`
+		Organization json.RawMessage `json:"organization"`
+		Meta         json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Active != nil {
+		decodeOrDefault(aux.Active, &x.Active)
+	}
+	if aux.Name != nil {
+		decodeOrDefault(aux.Name, &x.Name)
+	}
+	if aux.Email != nil {
+		decodeOrDefault(aux.Email, &x.Email)
+	}
+	if aux.Organization != nil {
+		decodeOrDefault(aux.Organization, &x.Organization)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // AuthMethodAgent — Agent handles authentication itself through `auth/login`.
 //
 // The `type` discriminator value is `agent`.
@@ -231,6 +420,28 @@ type AuthMethodAgent struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes AuthMethodAgent, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AuthMethodAgent) UnmarshalJSON(data []byte) error {
+	type plain AuthMethodAgent
+	var aux struct {
+		*plain
+		Description json.RawMessage `json:"description"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // AuthMethodID — Typed identifier used for auth method values on the wire.
@@ -267,6 +478,28 @@ type AuthMethodTerminal struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes AuthMethodTerminal, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AuthMethodTerminal) UnmarshalJSON(data []byte) error {
+	type plain AuthMethodTerminal
+	var aux struct {
+		*plain
+		Description json.RawMessage `json:"description"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // AuthState — The Agent's authentication state.
 //
 // It says whether the user needs to sign in before the Agent can start a session.
@@ -298,6 +531,24 @@ type AuthStatusCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes AuthStatusCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AuthStatusCapabilities) UnmarshalJSON(data []byte) error {
+	type plain AuthStatusCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // AuthStatusRequest — Request parameters for the `auth/status` method.
 //
 // Asks the Agent for its current authentication status. The request has no
@@ -316,6 +567,24 @@ type AuthStatusRequest struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes AuthStatusRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AuthStatusRequest) UnmarshalJSON(data []byte) error {
+	type plain AuthStatusRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // AuthStatusResponse — Response to the `auth/status` method.
@@ -341,6 +610,30 @@ type AuthStatusResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes AuthStatusResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AuthStatusResponse) UnmarshalJSON(data []byte) error {
+	type plain AuthStatusResponse
+	var aux struct {
+		*plain
+		Accounts json.RawMessage `json:"accounts"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Accounts != nil {
+		if err := decodeSliceItems[AuthAccount](aux.Accounts, &x.Accounts, true); err != nil {
+			return fmt.Errorf("AuthStatusResponse.accounts: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // AuthStatusUpdateNotification — Notification the Agent sends when its authentication status changes.
@@ -374,6 +667,30 @@ type AuthStatusUpdateNotification struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes AuthStatusUpdateNotification, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AuthStatusUpdateNotification) UnmarshalJSON(data []byte) error {
+	type plain AuthStatusUpdateNotification
+	var aux struct {
+		*plain
+		Accounts json.RawMessage `json:"accounts"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Accounts != nil {
+		if err := decodeSliceItems[AuthAccount](aux.Accounts, &x.Accounts, true); err != nil {
+			return fmt.Errorf("AuthStatusUpdateNotification.accounts: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // AvailableCommandsUpdate — Available commands are ready or have changed
 type AvailableCommandsUpdate struct {
 	// Commands the Agent can execute.
@@ -384,6 +701,30 @@ type AvailableCommandsUpdate struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes AvailableCommandsUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *AvailableCommandsUpdate) UnmarshalJSON(data []byte) error {
+	type plain AvailableCommandsUpdate
+	var aux struct {
+		*plain
+		AvailableCommands json.RawMessage `json:"availableCommands"`
+		Meta              json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.AvailableCommands != nil {
+		if err := decodeSliceItems[AvailableCommand](aux.AvailableCommands, &x.AvailableCommands, false); err != nil {
+			return fmt.Errorf("AvailableCommandsUpdate.availableCommands: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // BackgroundSubagent — A listed subagent session associated with this session through `subagent_update`.
@@ -398,6 +739,24 @@ type BackgroundSubagent struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes BackgroundSubagent, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *BackgroundSubagent) UnmarshalJSON(data []byte) error {
+	type plain BackgroundSubagent
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // BackgroundTerminal — A listed terminal running in the background.
 type BackgroundTerminal struct {
 	// The ID of the listed terminal.
@@ -410,6 +769,24 @@ type BackgroundTerminal struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes BackgroundTerminal, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *BackgroundTerminal) UnmarshalJSON(data []byte) error {
+	type plain BackgroundTerminal
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // BackgroundToolCall — A listed tool call whose work continues in the background.
 type BackgroundToolCall struct {
 	// The ID of the listed tool call.
@@ -420,6 +797,24 @@ type BackgroundToolCall struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes BackgroundToolCall, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *BackgroundToolCall) UnmarshalJSON(data []byte) error {
+	type plain BackgroundToolCall
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // BlobResourceContents — Binary resource contents.
@@ -438,6 +833,28 @@ type BlobResourceContents struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes BlobResourceContents, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *BlobResourceContents) UnmarshalJSON(data []byte) error {
+	type plain BlobResourceContents
+	var aux struct {
+		*plain
+		MIMEType json.RawMessage `json:"mimeType"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // BooleanPropertySchema — Schema for boolean properties in an elicitation form.
@@ -462,6 +879,36 @@ type BooleanPropertySchema struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes BooleanPropertySchema, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *BooleanPropertySchema) UnmarshalJSON(data []byte) error {
+	type plain BooleanPropertySchema
+	var aux struct {
+		*plain
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
+		Default     json.RawMessage `json:"default"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Default != nil {
+		decodeOrDefault(aux.Default, &x.Default)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // CancelRequestNotification — Notification to cancel an ongoing request.
 //
 // See protocol docs: [Request Cancellation](https://agentclientprotocol.com/protocol/v2/cancellation)
@@ -477,6 +924,24 @@ type CancelRequestNotification struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes CancelRequestNotification, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CancelRequestNotification) UnmarshalJSON(data []byte) error {
+	type plain CancelRequestNotification
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // CancelSessionNotification — Cancels the named session's active foreground work and earlier prompts not yet inserted.
 // It does not cancel later submissions or work in the session's latest `background` list.
 //
@@ -490,6 +955,24 @@ type CancelSessionNotification struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes CancelSessionNotification, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CancelSessionNotification) UnmarshalJSON(data []byte) error {
+	type plain CancelSessionNotification
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // CancelTerminalRequest — Request parameters for cancelling one terminal.
@@ -518,6 +1001,24 @@ type CancelTerminalRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes CancelTerminalRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CancelTerminalRequest) UnmarshalJSON(data []byte) error {
+	type plain CancelTerminalRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // CancelTerminalResponse — Response from cancelling a terminal.
 type CancelTerminalResponse struct {
 	// The _meta property is reserved by ACP to allow Clients and Agents to attach additional
@@ -526,6 +1027,24 @@ type CancelTerminalResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes CancelTerminalResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CancelTerminalResponse) UnmarshalJSON(data []byte) error {
+	type plain CancelTerminalResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // CancelToolCallRequest — Request parameters for cancelling one tool call.
@@ -553,6 +1072,24 @@ type CancelToolCallRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes CancelToolCallRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CancelToolCallRequest) UnmarshalJSON(data []byte) error {
+	type plain CancelToolCallRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // CancelToolCallResponse — Response from cancelling a tool call.
 type CancelToolCallResponse struct {
 	// The _meta property is reserved by ACP to allow Clients and Agents to attach additional
@@ -563,6 +1100,24 @@ type CancelToolCallResponse struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes CancelToolCallResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CancelToolCallResponse) UnmarshalJSON(data []byte) error {
+	type plain CancelToolCallResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // CancelledPermissionOutcome — The request was not approved and no option was selected.
 type CancelledPermissionOutcome struct {
 	// The _meta property is reserved by ACP to allow Clients and Agents to attach additional
@@ -571,6 +1126,24 @@ type CancelledPermissionOutcome struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes CancelledPermissionOutcome, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CancelledPermissionOutcome) UnmarshalJSON(data []byte) error {
+	type plain CancelledPermissionOutcome
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ClientAuthCapabilities — Authentication capabilities supported by the Client.
@@ -592,6 +1165,28 @@ type ClientAuthCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ClientAuthCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ClientAuthCapabilities) UnmarshalJSON(data []byte) error {
+	type plain ClientAuthCapabilities
+	var aux struct {
+		*plain
+		Terminal json.RawMessage `json:"terminal"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Terminal != nil {
+		decodeOrDefault(aux.Terminal, &x.Terminal)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ClientCapabilities — Capabilities supported by the Client.
@@ -620,6 +1215,32 @@ type ClientCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ClientCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ClientCapabilities) UnmarshalJSON(data []byte) error {
+	type plain ClientCapabilities
+	var aux struct {
+		*plain
+		Auth        json.RawMessage `json:"auth"`
+		Elicitation json.RawMessage `json:"elicitation"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Auth != nil {
+		decodeOrDefault(aux.Auth, &x.Auth)
+	}
+	if aux.Elicitation != nil {
+		decodeOrDefault(aux.Elicitation, &x.Elicitation)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // CloseSessionRequest — Request parameters for closing an active session.
@@ -654,6 +1275,24 @@ type CloseSessionRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes CloseSessionRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CloseSessionRequest) UnmarshalJSON(data []byte) error {
+	type plain CloseSessionRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // CloseSessionResponse — Response from closing a session.
 type CloseSessionResponse struct {
 	// The _meta property is reserved by ACP to allow Clients and Agents to attach additional
@@ -662,6 +1301,24 @@ type CloseSessionResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes CloseSessionResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CloseSessionResponse) UnmarshalJSON(data []byte) error {
+	type plain CloseSessionResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // Command — A slash command the user can invoke by including it in a prompt.
@@ -687,6 +1344,28 @@ type Command struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes Command, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Command) UnmarshalJSON(data []byte) error {
+	type plain Command
+	var aux struct {
+		*plain
+		Input json.RawMessage `json:"input"`
+		Meta  json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Input != nil {
+		decodeOrDefault(aux.Input, &x.Input)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // CommandPermissionSubject — Permission request details for a command.
 type CommandPermissionSubject struct {
 	// The command that would be run if permission is granted.
@@ -703,6 +1382,32 @@ type CommandPermissionSubject struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes CommandPermissionSubject, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CommandPermissionSubject) UnmarshalJSON(data []byte) error {
+	type plain CommandPermissionSubject
+	var aux struct {
+		*plain
+		ToolCallID json.RawMessage `json:"toolCallId"`
+		TerminalID json.RawMessage `json:"terminalId"`
+		Meta       json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.ToolCallID != nil {
+		decodeOrDefault(aux.ToolCallID, &x.ToolCallID)
+	}
+	if aux.TerminalID != nil {
+		decodeOrDefault(aux.TerminalID, &x.TerminalID)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // CompactionID — Unique identifier for a context compaction within a session.
@@ -734,6 +1439,24 @@ type CompactionSummaryChunk struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes CompactionSummaryChunk, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CompactionSummaryChunk) UnmarshalJSON(data []byte) error {
+	type plain CompactionSummaryChunk
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // CompactionUpdate — A context compaction upsert. The first notification fixes the compaction's
@@ -769,6 +1492,38 @@ type CompactionUpdate struct {
 	Meta Patch[Meta] `json:"_meta,omitzero"`
 }
 
+// UnmarshalJSON decodes CompactionUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CompactionUpdate) UnmarshalJSON(data []byte) error {
+	type plain CompactionUpdate
+	var aux struct {
+		*plain
+		Status  json.RawMessage `json:"status"`
+		Summary json.RawMessage `json:"summary"`
+		Error   json.RawMessage `json:"error"`
+		Meta    json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Status != nil {
+		decodeOrDefault(aux.Status, &x.Status)
+	}
+	if aux.Summary != nil {
+		if err := decodePatchItems[ContentBlock](aux.Summary, &x.Summary, true); err != nil {
+			return fmt.Errorf("CompactionUpdate.summary: %w", err)
+		}
+	}
+	if aux.Error != nil {
+		decodeOrDefault(aux.Error, &x.Error)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // CompleteElicitationNotification — Notification sent by the Agent when a URL-based elicitation is complete.
 //
 // This notification is not a foreground state update.
@@ -783,6 +1538,24 @@ type CompleteElicitationNotification struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes CompleteElicitationNotification, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CompleteElicitationNotification) UnmarshalJSON(data []byte) error {
+	type plain CompleteElicitationNotification
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ConfigOptionUpdate — Session configuration options have been updated.
 type ConfigOptionUpdate struct {
 	// The full set of configuration options and their current values.
@@ -795,6 +1568,30 @@ type ConfigOptionUpdate struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ConfigOptionUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ConfigOptionUpdate) UnmarshalJSON(data []byte) error {
+	type plain ConfigOptionUpdate
+	var aux struct {
+		*plain
+		ConfigOptions json.RawMessage `json:"configOptions"`
+		Meta          json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.ConfigOptions != nil {
+		if err := decodeSliceItems[SessionConfigOption](aux.ConfigOptions, &x.ConfigOptions, false); err != nil {
+			return fmt.Errorf("ConfigOptionUpdate.configOptions: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // Content — Standard content block (text, images, resources).
 type Content struct {
 	// The actual content block.
@@ -805,6 +1602,24 @@ type Content struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes Content, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Content) UnmarshalJSON(data []byte) error {
+	type plain Content
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ContentChunk — A streamed item of message content.
@@ -825,6 +1640,24 @@ type ContentChunk struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ContentChunk, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ContentChunk) UnmarshalJSON(data []byte) error {
+	type plain ContentChunk
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // Cost information for a session.
 type Cost struct {
 	// Total cumulative cost for session.
@@ -838,6 +1671,24 @@ type Cost struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes Cost, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Cost) UnmarshalJSON(data []byte) error {
+	type plain Cost
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ElicitationAction is the value of "action" in a CreateElicitationResponse.
@@ -866,6 +1717,24 @@ type CreateElicitationResponse struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes CreateElicitationResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *CreateElicitationResponse) UnmarshalJSON(data []byte) error {
+	type plain CreateElicitationResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // DeleteSessionRequest — Request parameters for deleting an existing session from `session/list`.
 //
 // Only available if the Agent supports the `session.delete` capability.
@@ -880,6 +1749,24 @@ type DeleteSessionRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes DeleteSessionRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *DeleteSessionRequest) UnmarshalJSON(data []byte) error {
+	type plain DeleteSessionRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // DeleteSessionResponse — Response from deleting a session.
 type DeleteSessionResponse struct {
 	// The _meta property is reserved by ACP to allow Clients and Agents to attach additional
@@ -888,6 +1775,24 @@ type DeleteSessionResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes DeleteSessionResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *DeleteSessionResponse) UnmarshalJSON(data []byte) error {
+	type plain DeleteSessionResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // Diff — File changes produced by a tool call.
@@ -916,6 +1821,34 @@ type Diff struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes Diff, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Diff) UnmarshalJSON(data []byte) error {
+	type plain Diff
+	var aux struct {
+		*plain
+		Changes json.RawMessage `json:"changes"`
+		Patch   json.RawMessage `json:"patch"`
+		Meta    json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Changes != nil {
+		if err := decodeSliceItems[DiffChange](aux.Changes, &x.Changes, false); err != nil {
+			return fmt.Errorf("Diff.changes: %w", err)
+		}
+	}
+	if aux.Patch != nil {
+		decodeOrDefault(aux.Patch, &x.Patch)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // DiffFileType — Kind of file content represented by a diff change.
 //
 // The set is open: a value this SDK does not know is kept as is.
@@ -940,6 +1873,24 @@ type DiffPatch struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes DiffPatch, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *DiffPatch) UnmarshalJSON(data []byte) error {
+	type plain DiffPatch
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // DiffPatchFormat — Text patch format used by `DiffPatch`.
@@ -993,6 +1944,32 @@ type ElicitationCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ElicitationCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ElicitationCapabilities) UnmarshalJSON(data []byte) error {
+	type plain ElicitationCapabilities
+	var aux struct {
+		*plain
+		Form json.RawMessage `json:"form"`
+		URL  json.RawMessage `json:"url"`
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Form != nil {
+		decodeOrDefault(aux.Form, &x.Form)
+	}
+	if aux.URL != nil {
+		decodeOrDefault(aux.URL, &x.URL)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ElicitationFormCapabilities — Form-based elicitation capabilities.
 //
 // Supplying `{}` means the Client supports form-based elicitation.
@@ -1003,6 +1980,24 @@ type ElicitationFormCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ElicitationFormCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ElicitationFormCapabilities) UnmarshalJSON(data []byte) error {
+	type plain ElicitationFormCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ElicitationID — Unique identifier for an elicitation.
@@ -1044,6 +2039,32 @@ type ElicitationSchema struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ElicitationSchema, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ElicitationSchema) UnmarshalJSON(data []byte) error {
+	type plain ElicitationSchema
+	var aux struct {
+		*plain
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ElicitationSchemaType — Type discriminator for elicitation schemas.
 //
 // The set is open: a value this SDK does not know is kept as is.
@@ -1068,6 +2089,24 @@ type ElicitationSessionScope struct {
 	ToolCallID *ToolCallID `json:"toolCallId,omitempty"`
 }
 
+// UnmarshalJSON decodes ElicitationSessionScope, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ElicitationSessionScope) UnmarshalJSON(data []byte) error {
+	type plain ElicitationSessionScope
+	var aux struct {
+		*plain
+		ToolCallID json.RawMessage `json:"toolCallId"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.ToolCallID != nil {
+		decodeOrDefault(aux.ToolCallID, &x.ToolCallID)
+	}
+	return nil
+}
+
 // ElicitationURLCapabilities — URL-based elicitation capabilities.
 //
 // Supplying `{}` means the Client supports URL-based elicitation.
@@ -1078,6 +2117,24 @@ type ElicitationURLCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ElicitationURLCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ElicitationURLCapabilities) UnmarshalJSON(data []byte) error {
+	type plain ElicitationURLCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // EmbeddedResource — The contents of a resource, embedded into a prompt or tool call result.
@@ -1094,6 +2151,28 @@ type EmbeddedResource struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes EmbeddedResource, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *EmbeddedResource) UnmarshalJSON(data []byte) error {
+	type plain EmbeddedResource
+	var aux struct {
+		*plain
+		Annotations json.RawMessage `json:"annotations"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Annotations != nil {
+		decodeOrDefault(aux.Annotations, &x.Annotations)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // EnumOption — A titled enum option with a const value, human-readable title, and optional description.
@@ -1114,6 +2193,28 @@ type EnumOption struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes EnumOption, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *EnumOption) UnmarshalJSON(data []byte) error {
+	type plain EnumOption
+	var aux struct {
+		*plain
+		Description json.RawMessage `json:"description"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // EnvVariable — An environment variable to set when launching a process.
 type EnvVariable struct {
 	// The name of the environment variable.
@@ -1128,6 +2229,24 @@ type EnvVariable struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes EnvVariable, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *EnvVariable) UnmarshalJSON(data []byte) error {
+	type plain EnvVariable
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ErrorStopReason — Details of a failure that ended active work.
 type ErrorStopReason struct {
 	// The failure, as a JSON-RPC error object.
@@ -1135,6 +2254,24 @@ type ErrorStopReason struct {
 	// Optional. Omitted and `null` are equivalent and mean the Agent is not reporting failure details.
 	// Agents SHOULD include it.
 	Error *Error `json:"error,omitempty"`
+}
+
+// UnmarshalJSON decodes ErrorStopReason, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ErrorStopReason) UnmarshalJSON(data []byte) error {
+	type plain ErrorStopReason
+	var aux struct {
+		*plain
+		Error json.RawMessage `json:"error"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Error != nil {
+		decodeOrDefault(aux.Error, &x.Error)
+	}
+	return nil
 }
 
 // HTTPHeader — An HTTP header to set when making requests to the MCP server.
@@ -1149,6 +2286,24 @@ type HTTPHeader struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes HTTPHeader, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *HTTPHeader) UnmarshalJSON(data []byte) error {
+	type plain HTTPHeader
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // Icon — An optionally-sized icon that can be displayed in a user interface.
@@ -1181,6 +2336,38 @@ type Icon struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes Icon, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Icon) UnmarshalJSON(data []byte) error {
+	type plain Icon
+	var aux struct {
+		*plain
+		MIMEType json.RawMessage `json:"mimeType"`
+		Sizes    json.RawMessage `json:"sizes"`
+		Theme    json.RawMessage `json:"theme"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Sizes != nil {
+		if err := decodeSliceItems[string](aux.Sizes, &x.Sizes, true); err != nil {
+			return fmt.Errorf("Icon.sizes: %w", err)
+		}
+	}
+	if aux.Theme != nil {
+		decodeOrDefault(aux.Theme, &x.Theme)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // IconTheme — Theme an icon is designed for.
@@ -1251,6 +2438,36 @@ type IdleStateUpdate struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes IdleStateUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *IdleStateUpdate) UnmarshalJSON(data []byte) error {
+	type plain IdleStateUpdate
+	var aux struct {
+		*plain
+		Background json.RawMessage `json:"background"`
+		Meta       json.RawMessage `json:"_meta"`
+		StopReason json.RawMessage `json:"stopReason"`
+		Error      json.RawMessage `json:"error"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Background != nil {
+		decodeOrDefault(aux.Background, &x.Background)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	if aux.StopReason != nil {
+		decodeOrDefault(aux.StopReason, &x.StopReason)
+	}
+	if aux.Error != nil {
+		decodeOrDefault(aux.Error, &x.Error)
+	}
+	return nil
+}
+
 // ImageContent — An image provided to or from an LLM.
 type ImageContent struct {
 	// Base64-encoded media payload.
@@ -1271,6 +2488,32 @@ type ImageContent struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ImageContent, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ImageContent) UnmarshalJSON(data []byte) error {
+	type plain ImageContent
+	var aux struct {
+		*plain
+		URI         json.RawMessage `json:"uri"`
+		Annotations json.RawMessage `json:"annotations"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.URI != nil {
+		decodeOrDefault(aux.URI, &x.URI)
+	}
+	if aux.Annotations != nil {
+		decodeOrDefault(aux.Annotations, &x.Annotations)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // Implementation — Metadata about the implementation of the Client or Agent.
@@ -1297,6 +2540,28 @@ type Implementation struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes Implementation, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Implementation) UnmarshalJSON(data []byte) error {
+	type plain Implementation
+	var aux struct {
+		*plain
+		Title json.RawMessage `json:"title"`
+		Meta  json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // InitializeRequest — Request parameters for the initialize method.
 //
 // Sent by the Client to establish connection and negotiate capabilities.
@@ -1315,6 +2580,28 @@ type InitializeRequest struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes InitializeRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *InitializeRequest) UnmarshalJSON(data []byte) error {
+	type plain InitializeRequest
+	var aux struct {
+		*plain
+		Capabilities json.RawMessage `json:"capabilities"`
+		Meta         json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Capabilities != nil {
+		decodeOrDefault(aux.Capabilities, &x.Capabilities)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // InitializeResponse — Response to the `initialize` method.
@@ -1348,6 +2635,34 @@ type InitializeResponse struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes InitializeResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *InitializeResponse) UnmarshalJSON(data []byte) error {
+	type plain InitializeResponse
+	var aux struct {
+		*plain
+		Capabilities json.RawMessage `json:"capabilities"`
+		AuthMethods  json.RawMessage `json:"authMethods"`
+		Meta         json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Capabilities != nil {
+		decodeOrDefault(aux.Capabilities, &x.Capabilities)
+	}
+	if aux.AuthMethods != nil {
+		if err := decodeSliceItems[AuthMethod](aux.AuthMethods, &x.AuthMethods, true); err != nil {
+			return fmt.Errorf("InitializeResponse.authMethods: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // IntegerPropertySchema — Schema for integer properties in an elicitation form.
 type IntegerPropertySchema struct {
 	// Optional plain-text label for this field in the form.
@@ -1378,6 +2693,36 @@ type IntegerPropertySchema struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes IntegerPropertySchema, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *IntegerPropertySchema) UnmarshalJSON(data []byte) error {
+	type plain IntegerPropertySchema
+	var aux struct {
+		*plain
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
+		Default     json.RawMessage `json:"default"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Default != nil {
+		decodeOrDefault(aux.Default, &x.Default)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ListSessionsRequest — Request parameters for listing existing sessions.
 type ListSessionsRequest struct {
 	// Filter sessions by working directory. Must be an absolute path.
@@ -1400,6 +2745,24 @@ type ListSessionsRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ListSessionsRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ListSessionsRequest) UnmarshalJSON(data []byte) error {
+	type plain ListSessionsRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ListSessionsResponse — Response from listing sessions.
 type ListSessionsResponse struct {
 	// Array of session information objects.
@@ -1416,6 +2779,30 @@ type ListSessionsResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ListSessionsResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ListSessionsResponse) UnmarshalJSON(data []byte) error {
+	type plain ListSessionsResponse
+	var aux struct {
+		*plain
+		Sessions json.RawMessage `json:"sessions"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Sessions != nil {
+		if err := decodeSliceItems[SessionInfo](aux.Sessions, &x.Sessions, true); err != nil {
+			return fmt.Errorf("ListSessionsResponse.sessions: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // LoginAuthRequest — Request parameters for the `auth/login` method.
@@ -1437,6 +2824,24 @@ type LoginAuthRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes LoginAuthRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *LoginAuthRequest) UnmarshalJSON(data []byte) error {
+	type plain LoginAuthRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // LoginAuthResponse — Response to the `auth/login` method.
 type LoginAuthResponse struct {
 	// The _meta property is reserved by ACP to allow Clients and Agents to attach additional
@@ -1445,6 +2850,24 @@ type LoginAuthResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes LoginAuthResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *LoginAuthResponse) UnmarshalJSON(data []byte) error {
+	type plain LoginAuthResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // LogoutAuthRequest — Request parameters for the `auth/logout` method.
@@ -1463,6 +2886,24 @@ type LogoutAuthRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes LogoutAuthRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *LogoutAuthRequest) UnmarshalJSON(data []byte) error {
+	type plain LogoutAuthRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // LogoutAuthResponse — Response to the `auth/logout` method.
 type LogoutAuthResponse struct {
 	// The _meta property is reserved by ACP to allow Clients and Agents to attach additional
@@ -1471,6 +2912,24 @@ type LogoutAuthResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes LogoutAuthResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *LogoutAuthResponse) UnmarshalJSON(data []byte) error {
+	type plain LogoutAuthResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // MCPCapabilities — MCP capabilities supported by the Agent for session lifecycle requests.
@@ -1493,6 +2952,32 @@ type MCPCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes MCPCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *MCPCapabilities) UnmarshalJSON(data []byte) error {
+	type plain MCPCapabilities
+	var aux struct {
+		*plain
+		Stdio json.RawMessage `json:"stdio"`
+		HTTP  json.RawMessage `json:"http"`
+		Meta  json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Stdio != nil {
+		decodeOrDefault(aux.Stdio, &x.Stdio)
+	}
+	if aux.HTTP != nil {
+		decodeOrDefault(aux.HTTP, &x.HTTP)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // MCPHTTPCapabilities — Capabilities for HTTP MCP server transports.
 //
 // Supplying `{}` means the Agent supports HTTP MCP server transports.
@@ -1503,6 +2988,24 @@ type MCPHTTPCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes MCPHTTPCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *MCPHTTPCapabilities) UnmarshalJSON(data []byte) error {
+	type plain MCPHTTPCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // MCPServerHTTP — HTTP transport configuration for MCP.
@@ -1522,6 +3025,24 @@ type MCPServerHTTP struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes MCPServerHTTP, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *MCPServerHTTP) UnmarshalJSON(data []byte) error {
+	type plain MCPServerHTTP
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // MCPServerStdio — Stdio transport configuration for MCP.
@@ -1547,6 +3068,24 @@ type MCPServerStdio struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes MCPServerStdio, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *MCPServerStdio) UnmarshalJSON(data []byte) error {
+	type plain MCPServerStdio
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // MCPStdioCapabilities — Capabilities for stdio MCP server transports.
 //
 // Supplying `{}` means the Agent supports stdio MCP server transports.
@@ -1557,6 +3096,24 @@ type MCPStdioCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes MCPStdioCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *MCPStdioCapabilities) UnmarshalJSON(data []byte) error {
+	type plain MCPStdioCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // MediaType — An Internet media type identifying the format of protocol content.
@@ -1601,6 +3158,38 @@ type MultiSelectPropertySchema struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes MultiSelectPropertySchema, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *MultiSelectPropertySchema) UnmarshalJSON(data []byte) error {
+	type plain MultiSelectPropertySchema
+	var aux struct {
+		*plain
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
+		Default     json.RawMessage `json:"default"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Default != nil {
+		if err := decodeSliceItems[string](aux.Default, &x.Default, true); err != nil {
+			return fmt.Errorf("MultiSelectPropertySchema.default: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // NewSessionRequest — Request parameters for creating a new session.
 //
 // See protocol docs: [Creating a Session](https://agentclientprotocol.com/protocol/v2/session-setup#creating-a-session)
@@ -1627,6 +3216,24 @@ type NewSessionRequest struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes NewSessionRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *NewSessionRequest) UnmarshalJSON(data []byte) error {
+	type plain NewSessionRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // NewSessionResponse — Response from creating a new session.
@@ -1664,6 +3271,36 @@ type NewSessionResponse struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes NewSessionResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *NewSessionResponse) UnmarshalJSON(data []byte) error {
+	type plain NewSessionResponse
+	var aux struct {
+		*plain
+		ConfigOptions     json.RawMessage `json:"configOptions"`
+		AvailableCommands json.RawMessage `json:"availableCommands"`
+		Meta              json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.ConfigOptions != nil {
+		if err := decodeSliceItems[SessionConfigOption](aux.ConfigOptions, &x.ConfigOptions, true); err != nil {
+			return fmt.Errorf("NewSessionResponse.configOptions: %w", err)
+		}
+	}
+	if aux.AvailableCommands != nil {
+		if err := decodeSliceItems[AvailableCommand](aux.AvailableCommands, &x.AvailableCommands, true); err != nil {
+			return fmt.Errorf("NewSessionResponse.availableCommands: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // Notice — Fire-and-forget information for the user.
 //
 // Notices are live events rather than session history. Agents MUST NOT rely on
@@ -1686,6 +3323,28 @@ type Notice struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes Notice, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Notice) UnmarshalJSON(data []byte) error {
+	type plain Notice
+	var aux struct {
+		*plain
+		Description json.RawMessage `json:"description"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // NoticeSeverity — Severity hint for a session notice.
@@ -1729,6 +3388,36 @@ type NumberPropertySchema struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes NumberPropertySchema, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *NumberPropertySchema) UnmarshalJSON(data []byte) error {
+	type plain NumberPropertySchema
+	var aux struct {
+		*plain
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
+		Default     json.RawMessage `json:"default"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Default != nil {
+		decodeOrDefault(aux.Default, &x.Default)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // PermissionOption — An option presented to the user when requesting permission.
 type PermissionOption struct {
 	// Identifier for this permission option. MUST be unique within the request.
@@ -1743,6 +3432,24 @@ type PermissionOption struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes PermissionOption, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PermissionOption) UnmarshalJSON(data []byte) error {
+	type plain PermissionOption
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // PermissionOptionID — Unique identifier for a permission option.
@@ -1784,6 +3491,24 @@ type PlanEntry struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes PlanEntry, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PlanEntry) UnmarshalJSON(data []byte) error {
+	type plain PlanEntry
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // PlanEntryPriority — Priority levels for plan entries.
@@ -1836,6 +3561,30 @@ type PlanItems struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes PlanItems, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PlanItems) UnmarshalJSON(data []byte) error {
+	type plain PlanItems
+	var aux struct {
+		*plain
+		Entries json.RawMessage `json:"entries"`
+		Meta    json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Entries != nil {
+		if err := decodeSliceItems[PlanEntry](aux.Entries, &x.Entries, false); err != nil {
+			return fmt.Errorf("PlanItems.entries: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // PlanMarkdown — A plan represented as Markdown.
 type PlanMarkdown struct {
 	// The plan ID to update.
@@ -1856,6 +3605,28 @@ type PlanMarkdown struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes PlanMarkdown, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PlanMarkdown) UnmarshalJSON(data []byte) error {
+	type plain PlanMarkdown
+	var aux struct {
+		*plain
+		Path json.RawMessage `json:"path"`
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Path != nil {
+		decodeOrDefault(aux.Path, &x.Path)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // PlanRemoved — Removal notice for a plan identified by ID.
 type PlanRemoved struct {
 	// The plan ID to remove. Clients MUST ignore a removal for an unknown ID.
@@ -1866,6 +3637,24 @@ type PlanRemoved struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes PlanRemoved, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PlanRemoved) UnmarshalJSON(data []byte) error {
+	type plain PlanRemoved
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // PlanUpdate — A content update for a plan identified by ID.
@@ -1880,6 +3669,24 @@ type PlanUpdate struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes PlanUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PlanUpdate) UnmarshalJSON(data []byte) error {
+	type plain PlanUpdate
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // PromptAudioCapabilities — Capabilities for audio content in prompt requests.
 //
 // Supplying `{}` means the Agent supports audio content in prompts.
@@ -1890,6 +3697,24 @@ type PromptAudioCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes PromptAudioCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PromptAudioCapabilities) UnmarshalJSON(data []byte) error {
+	type plain PromptAudioCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // PromptCapabilities — Prompt capabilities supported by the Agent in `session/prompt` requests.
@@ -1931,6 +3756,36 @@ type PromptCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes PromptCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PromptCapabilities) UnmarshalJSON(data []byte) error {
+	type plain PromptCapabilities
+	var aux struct {
+		*plain
+		Image           json.RawMessage `json:"image"`
+		Audio           json.RawMessage `json:"audio"`
+		EmbeddedContext json.RawMessage `json:"embeddedContext"`
+		Meta            json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Image != nil {
+		decodeOrDefault(aux.Image, &x.Image)
+	}
+	if aux.Audio != nil {
+		decodeOrDefault(aux.Audio, &x.Audio)
+	}
+	if aux.EmbeddedContext != nil {
+		decodeOrDefault(aux.EmbeddedContext, &x.EmbeddedContext)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // PromptEmbeddedContextCapabilities — Capabilities for embedded context in prompt requests.
 //
 // Supplying `{}` means the Agent supports embedded context in prompts.
@@ -1943,6 +3798,24 @@ type PromptEmbeddedContextCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes PromptEmbeddedContextCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PromptEmbeddedContextCapabilities) UnmarshalJSON(data []byte) error {
+	type plain PromptEmbeddedContextCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // PromptImageCapabilities — Capabilities for image content in prompt requests.
 //
 // Supplying `{}` means the Agent supports image content in prompts.
@@ -1953,6 +3826,24 @@ type PromptImageCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes PromptImageCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PromptImageCapabilities) UnmarshalJSON(data []byte) error {
+	type plain PromptImageCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // PromptRequest — Request parameters for sending a user prompt to the Agent.
@@ -2010,6 +3901,24 @@ type PromptRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes PromptRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PromptRequest) UnmarshalJSON(data []byte) error {
+	type plain PromptRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // PromptResponse — Response acknowledging that a user prompt was inserted into the ACP conversation.
 //
 // This response does not indicate that the prompt was merely received or held, nor that the
@@ -2035,6 +3944,24 @@ type PromptResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes PromptResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *PromptResponse) UnmarshalJSON(data []byte) error {
+	type plain PromptResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ProtocolVersion — Protocol version identifier.
@@ -2068,6 +3995,24 @@ type ReplayComplete struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ReplayComplete, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ReplayComplete) UnmarshalJSON(data []byte) error {
+	type plain ReplayComplete
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ReplayFromStart — Inclusive replay cursor requesting replay from the start of retained conversation history.
 type ReplayFromStart struct {
 	// The _meta property is reserved by ACP to allow Clients and Agents to attach additional
@@ -2076,6 +4021,24 @@ type ReplayFromStart struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ReplayFromStart, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ReplayFromStart) UnmarshalJSON(data []byte) error {
+	type plain ReplayFromStart
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // RequestPermissionRequest — Request for user permission to proceed with an operation.
@@ -2113,6 +4076,28 @@ type RequestPermissionRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes RequestPermissionRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *RequestPermissionRequest) UnmarshalJSON(data []byte) error {
+	type plain RequestPermissionRequest
+	var aux struct {
+		*plain
+		Description json.RawMessage `json:"description"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // RequestPermissionResponse — Response to a permission request.
 type RequestPermissionResponse struct {
 	// The user's decision on the permission request.
@@ -2123,6 +4108,24 @@ type RequestPermissionResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes RequestPermissionResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *RequestPermissionResponse) UnmarshalJSON(data []byte) error {
+	type plain RequestPermissionResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // RequiresActionStateUpdate — The foreground workflow as a whole is blocked on user action.
@@ -2149,6 +4152,28 @@ type RequiresActionStateUpdate struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes RequiresActionStateUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *RequiresActionStateUpdate) UnmarshalJSON(data []byte) error {
+	type plain RequiresActionStateUpdate
+	var aux struct {
+		*plain
+		Background json.RawMessage `json:"background"`
+		Meta       json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Background != nil {
+		decodeOrDefault(aux.Background, &x.Background)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ResourceLink — A link to a resource that the receiver may be able to read, included in a prompt or tool call result.
@@ -2188,6 +4213,50 @@ type ResourceLink struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ResourceLink, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ResourceLink) UnmarshalJSON(data []byte) error {
+	type plain ResourceLink
+	var aux struct {
+		*plain
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
+		Icons       json.RawMessage `json:"icons"`
+		MIMEType    json.RawMessage `json:"mimeType"`
+		Size        json.RawMessage `json:"size"`
+		Annotations json.RawMessage `json:"annotations"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Icons != nil {
+		if err := decodeSliceItems[Icon](aux.Icons, &x.Icons, true); err != nil {
+			return fmt.Errorf("ResourceLink.icons: %w", err)
+		}
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Size != nil {
+		decodeOrDefault(aux.Size, &x.Size)
+	}
+	if aux.Annotations != nil {
+		decodeOrDefault(aux.Annotations, &x.Annotations)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ResumeSessionRequest — Request parameters for resuming an existing session.
@@ -2242,6 +4311,24 @@ type ResumeSessionRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ResumeSessionRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ResumeSessionRequest) UnmarshalJSON(data []byte) error {
+	type plain ResumeSessionRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ResumeSessionResponse — Response from resuming an existing session.
 //
 // The Agent MUST send a current `state_update` after any requested history
@@ -2268,6 +4355,36 @@ type ResumeSessionResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ResumeSessionResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ResumeSessionResponse) UnmarshalJSON(data []byte) error {
+	type plain ResumeSessionResponse
+	var aux struct {
+		*plain
+		ConfigOptions     json.RawMessage `json:"configOptions"`
+		AvailableCommands json.RawMessage `json:"availableCommands"`
+		Meta              json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.ConfigOptions != nil {
+		if err := decodeSliceItems[SessionConfigOption](aux.ConfigOptions, &x.ConfigOptions, true); err != nil {
+			return fmt.Errorf("ResumeSessionResponse.configOptions: %w", err)
+		}
+	}
+	if aux.AvailableCommands != nil {
+		if err := decodeSliceItems[AvailableCommand](aux.AvailableCommands, &x.AvailableCommands, true); err != nil {
+			return fmt.Errorf("ResumeSessionResponse.availableCommands: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // Role — The sender or recipient of messages and data in a conversation.
@@ -2299,6 +4416,28 @@ type RunningStateUpdate struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes RunningStateUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *RunningStateUpdate) UnmarshalJSON(data []byte) error {
+	type plain RunningStateUpdate
+	var aux struct {
+		*plain
+		Background json.RawMessage `json:"background"`
+		Meta       json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Background != nil {
+		decodeOrDefault(aux.Background, &x.Background)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SelectedPermissionOutcome — Identifies the option the user chose, whether it allows or rejects the operation.
 type SelectedPermissionOutcome struct {
 	// The ID of the option the user selected from this request's `options`.
@@ -2309,6 +4448,24 @@ type SelectedPermissionOutcome struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SelectedPermissionOutcome, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SelectedPermissionOutcome) UnmarshalJSON(data []byte) error {
+	type plain SelectedPermissionOutcome
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SessionAdditionalDirectoriesCapabilities — Capabilities for additional session directories support.
@@ -2326,6 +4483,24 @@ type SessionAdditionalDirectoriesCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionAdditionalDirectoriesCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionAdditionalDirectoriesCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SessionAdditionalDirectoriesCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionCancelCapabilities — Capability to cancel work in a subagent session without ending that session.
 //
 // Supplying `{}` advertises support. An omitted or `null` `cancel` does not.
@@ -2336,6 +4511,24 @@ type SessionCancelCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SessionCancelCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionCancelCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SessionCancelCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SessionCapabilities — Session capabilities supported by the Agent.
@@ -2396,6 +4589,48 @@ type SessionCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SessionCapabilities
+	var aux struct {
+		*plain
+		Prompt                json.RawMessage `json:"prompt"`
+		MCP                   json.RawMessage `json:"mcp"`
+		Delete                json.RawMessage `json:"delete"`
+		AdditionalDirectories json.RawMessage `json:"additionalDirectories"`
+		SystemPrompt          json.RawMessage `json:"systemPrompt"`
+		Title                 json.RawMessage `json:"title"`
+		Meta                  json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Prompt != nil {
+		decodeOrDefault(aux.Prompt, &x.Prompt)
+	}
+	if aux.MCP != nil {
+		decodeOrDefault(aux.MCP, &x.MCP)
+	}
+	if aux.Delete != nil {
+		decodeOrDefault(aux.Delete, &x.Delete)
+	}
+	if aux.AdditionalDirectories != nil {
+		decodeOrDefault(aux.AdditionalDirectories, &x.AdditionalDirectories)
+	}
+	if aux.SystemPrompt != nil {
+		decodeOrDefault(aux.SystemPrompt, &x.SystemPrompt)
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionConfigGroupID — Unique identifier for a session configuration option value group.
 type SessionConfigGroupID string
 
@@ -2439,6 +4674,30 @@ type SessionConfigSelectGroup struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionConfigSelectGroup, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionConfigSelectGroup) UnmarshalJSON(data []byte) error {
+	type plain SessionConfigSelectGroup
+	var aux struct {
+		*plain
+		Options json.RawMessage `json:"options"`
+		Meta    json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Options != nil {
+		if err := decodeSliceItems[SessionConfigSelectOption](aux.Options, &x.Options, true); err != nil {
+			return fmt.Errorf("SessionConfigSelectGroup.options: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionConfigSelectOption — A possible value for a session configuration option.
 type SessionConfigSelectOption struct {
 	// Unique identifier for this option value.
@@ -2458,6 +4717,28 @@ type SessionConfigSelectOption struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionConfigSelectOption, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionConfigSelectOption) UnmarshalJSON(data []byte) error {
+	type plain SessionConfigSelectOption
+	var aux struct {
+		*plain
+		Description json.RawMessage `json:"description"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionConfigValueID — Unique identifier for a session configuration option value.
 type SessionConfigValueID string
 
@@ -2471,6 +4752,24 @@ type SessionDeleteCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SessionDeleteCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionDeleteCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SessionDeleteCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SessionID — A unique identifier for a conversation session between a Client and Agent.
@@ -2509,6 +4808,32 @@ type SessionInfo struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionInfo, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionInfo) UnmarshalJSON(data []byte) error {
+	type plain SessionInfo
+	var aux struct {
+		*plain
+		Title     json.RawMessage `json:"title"`
+		UpdatedAt json.RawMessage `json:"updatedAt"`
+		Meta      json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.UpdatedAt != nil {
+		decodeOrDefault(aux.UpdatedAt, &x.UpdatedAt)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionInfoUpdate — Update to session metadata. All fields are optional to support partial updates.
 //
 // Agents send this notification to update session information like title or custom metadata.
@@ -2533,6 +4858,32 @@ type SessionInfoUpdate struct {
 	//
 	// See protocol docs: [Metadata Patches](https://agentclientprotocol.com/protocol/v2/extensibility#metadata-patches)
 	Meta Patch[Meta] `json:"_meta,omitzero"`
+}
+
+// UnmarshalJSON decodes SessionInfoUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionInfoUpdate) UnmarshalJSON(data []byte) error {
+	type plain SessionInfoUpdate
+	var aux struct {
+		*plain
+		Title     json.RawMessage `json:"title"`
+		UpdatedAt json.RawMessage `json:"updatedAt"`
+		Meta      json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.UpdatedAt != nil {
+		decodeOrDefault(aux.UpdatedAt, &x.UpdatedAt)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SessionListCursor — An opaque cursor used to paginate `session/list` results.
@@ -2578,6 +4929,46 @@ type SessionMessage struct {
 	Meta Patch[Meta] `json:"_meta,omitzero"`
 }
 
+// UnmarshalJSON decodes SessionMessage, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionMessage) UnmarshalJSON(data []byte) error {
+	type plain SessionMessage
+	var aux struct {
+		*plain
+		SenderSessionID    json.RawMessage `json:"senderSessionId"`
+		RecipientSessionID json.RawMessage `json:"recipientSessionId"`
+		SenderMessageID    json.RawMessage `json:"senderMessageId"`
+		RecipientMessageID json.RawMessage `json:"recipientMessageId"`
+		Content            json.RawMessage `json:"content"`
+		Meta               json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.SenderSessionID != nil {
+		decodeOrDefault(aux.SenderSessionID, &x.SenderSessionID)
+	}
+	if aux.RecipientSessionID != nil {
+		decodeOrDefault(aux.RecipientSessionID, &x.RecipientSessionID)
+	}
+	if aux.SenderMessageID != nil {
+		decodeOrDefault(aux.SenderMessageID, &x.SenderMessageID)
+	}
+	if aux.RecipientMessageID != nil {
+		decodeOrDefault(aux.RecipientMessageID, &x.RecipientMessageID)
+	}
+	if aux.Content != nil {
+		if err := decodePatchItems[ContentBlock](aux.Content, &x.Content, true); err != nil {
+			return fmt.Errorf("SessionMessage.content: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionMessageChunk — A streamed content block of an inter-session message.
 //
 // A chunk carries only content. The message's participants and references come from
@@ -2596,6 +4987,24 @@ type SessionMessageChunk struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionMessageChunk, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionMessageChunk) UnmarshalJSON(data []byte) error {
+	type plain SessionMessageChunk
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionNotFoundErrorData — Data for the `-32002` (Resource not found) error when a session-scoped request names a
 // session that does not exist or is not active.
 //
@@ -2609,6 +5018,24 @@ type SessionNotFoundErrorData struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SessionNotFoundErrorData, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionNotFoundErrorData) UnmarshalJSON(data []byte) error {
+	type plain SessionNotFoundErrorData
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SessionReference — A display-only reference to another session that this tool call operates on,
@@ -2629,6 +5056,24 @@ type SessionReference struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionReference, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionReference) UnmarshalJSON(data []byte) error {
+	type plain SessionReference
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionSystemPromptCapabilities — Capabilities for Client-provided system prompts.
 //
 // Supplying `{}` means the Agent supports `systemPrompt` on session lifecycle
@@ -2644,6 +5089,28 @@ type SessionSystemPromptCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SessionSystemPromptCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionSystemPromptCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SessionSystemPromptCapabilities
+	var aux struct {
+		*plain
+		Mode json.RawMessage `json:"mode"`
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Mode != nil {
+		decodeOrDefault(aux.Mode, &x.Mode)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SessionSystemPromptModeCapabilities — System prompt delivery modes the Agent supports in addition to `append`.
@@ -2665,6 +5132,28 @@ type SessionSystemPromptModeCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionSystemPromptModeCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionSystemPromptModeCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SessionSystemPromptModeCapabilities
+	var aux struct {
+		*plain
+		Override json.RawMessage `json:"override"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Override != nil {
+		decodeOrDefault(aux.Override, &x.Override)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SessionSystemPromptOverrideCapabilities — Capabilities for the `override` system prompt mode.
 //
 // Supplying `{}` means the Agent supports replacing its built-in default
@@ -2676,6 +5165,24 @@ type SessionSystemPromptOverrideCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SessionSystemPromptOverrideCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionSystemPromptOverrideCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SessionSystemPromptOverrideCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SessionTitleCapabilities — Capabilities for the `session/set_title` method.
@@ -2690,6 +5197,24 @@ type SessionTitleCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SessionTitleCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionTitleCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SessionTitleCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SessionConfigValueType is the value of "type" in a SetSessionConfigOptionRequest.
@@ -2728,6 +5253,24 @@ type SetSessionConfigOptionRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SetSessionConfigOptionRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SetSessionConfigOptionRequest) UnmarshalJSON(data []byte) error {
+	type plain SetSessionConfigOptionRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SetSessionConfigOptionResponse — Response to `session/set_config_option` method.
 type SetSessionConfigOptionResponse struct {
 	// The full set of configuration options and their current values.
@@ -2738,6 +5281,30 @@ type SetSessionConfigOptionResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SetSessionConfigOptionResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SetSessionConfigOptionResponse) UnmarshalJSON(data []byte) error {
+	type plain SetSessionConfigOptionResponse
+	var aux struct {
+		*plain
+		ConfigOptions json.RawMessage `json:"configOptions"`
+		Meta          json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.ConfigOptions != nil {
+		if err := decodeSliceItems[SessionConfigOption](aux.ConfigOptions, &x.ConfigOptions, false); err != nil {
+			return fmt.Errorf("SetSessionConfigOptionResponse.configOptions: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SetSessionTitleRequest — Request parameters for setting the title of a session.
@@ -2768,6 +5335,24 @@ type SetSessionTitleRequest struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SetSessionTitleRequest, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SetSessionTitleRequest) UnmarshalJSON(data []byte) error {
+	type plain SetSessionTitleRequest
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SetSessionTitleResponse — Response from setting the title of a session.
 //
 // See protocol docs: [Setting a title](https://agentclientprotocol.com/protocol/v2/session-titles#setting-a-title)
@@ -2783,6 +5368,24 @@ type SetSessionTitleResponse struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SetSessionTitleResponse, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SetSessionTitleResponse) UnmarshalJSON(data []byte) error {
+	type plain SetSessionTitleResponse
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // StringFormat — String format types for string properties in elicitation schemas.
@@ -2807,6 +5410,24 @@ type StringMultiSelectItems struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes StringMultiSelectItems, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *StringMultiSelectItems) UnmarshalJSON(data []byte) error {
+	type plain StringMultiSelectItems
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // StringPropertySchema — Schema for string properties in an elicitation form.
@@ -2856,6 +5477,36 @@ type StringPropertySchema struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes StringPropertySchema, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *StringPropertySchema) UnmarshalJSON(data []byte) error {
+	type plain StringPropertySchema
+	var aux struct {
+		*plain
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
+		Default     json.RawMessage `json:"default"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Default != nil {
+		decodeOrDefault(aux.Default, &x.Default)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SubagentSessionCapabilities — Client-initiated session mutations permitted for a specific subagent session.
 //
 // A mutation requires an explicit per-child capability. Support for the method
@@ -2873,6 +5524,28 @@ type SubagentSessionCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SubagentSessionCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SubagentSessionCapabilities) UnmarshalJSON(data []byte) error {
+	type plain SubagentSessionCapabilities
+	var aux struct {
+		*plain
+		Cancel json.RawMessage `json:"cancel"`
+		Meta   json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Cancel != nil {
+		decodeOrDefault(aux.Cancel, &x.Cancel)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SubagentUpdate — Notification that the enclosing parent session created and owns a child session.
@@ -2960,6 +5633,40 @@ type SubagentUpdate struct {
 	Meta Patch[Meta] `json:"_meta,omitzero"`
 }
 
+// UnmarshalJSON decodes SubagentUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SubagentUpdate) UnmarshalJSON(data []byte) error {
+	type plain SubagentUpdate
+	var aux struct {
+		*plain
+		Title        json.RawMessage `json:"title"`
+		Description  json.RawMessage `json:"description"`
+		Capabilities json.RawMessage `json:"capabilities"`
+		State        json.RawMessage `json:"state"`
+		Meta         json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Capabilities != nil {
+		decodeOrDefault(aux.Capabilities, &x.Capabilities)
+	}
+	if aux.State != nil {
+		decodeOrDefault(aux.State, &x.State)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // SystemPrompt — Client-provided system-level instructions for a session.
 //
 // Clients MUST only send this when the Agent advertises
@@ -2988,6 +5695,24 @@ type SystemPrompt struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SystemPrompt, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SystemPrompt) UnmarshalJSON(data []byte) error {
+	type plain SystemPrompt
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // SystemPromptMode — How the Agent combines a Client-provided system prompt with its own instructions.
@@ -3019,6 +5744,24 @@ type Terminal struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes Terminal, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *Terminal) UnmarshalJSON(data []byte) error {
+	type plain Terminal
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // TerminalAuthCapabilities — Capabilities for terminal authentication methods.
 //
 // Supplying `{}` means the Client can reproduce the configured Agent
@@ -3033,6 +5776,24 @@ type TerminalAuthCapabilities struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes TerminalAuthCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TerminalAuthCapabilities) UnmarshalJSON(data []byte) error {
+	type plain TerminalAuthCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // TerminalCancelCapabilities — Capability to cancel a terminal with `terminal/cancel`.
 //
 // Supplying `{}` advertises support. An omitted or `null` `cancel` does not.
@@ -3043,6 +5804,24 @@ type TerminalCancelCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes TerminalCancelCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TerminalCancelCapabilities) UnmarshalJSON(data []byte) error {
+	type plain TerminalCancelCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // TerminalCapabilities — Client-initiated controls a terminal currently supports.
@@ -3060,6 +5839,28 @@ type TerminalCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes TerminalCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TerminalCapabilities) UnmarshalJSON(data []byte) error {
+	type plain TerminalCapabilities
+	var aux struct {
+		*plain
+		Cancel json.RawMessage `json:"cancel"`
+		Meta   json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Cancel != nil {
+		decodeOrDefault(aux.Cancel, &x.Cancel)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // TerminalExitStatus — Exit information for an Agent-owned terminal.
@@ -3084,6 +5885,32 @@ type TerminalExitStatus struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes TerminalExitStatus, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TerminalExitStatus) UnmarshalJSON(data []byte) error {
+	type plain TerminalExitStatus
+	var aux struct {
+		*plain
+		ExitCode json.RawMessage `json:"exitCode"`
+		Signal   json.RawMessage `json:"signal"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.ExitCode != nil {
+		decodeOrDefault(aux.ExitCode, &x.ExitCode)
+	}
+	if aux.Signal != nil {
+		decodeOrDefault(aux.Signal, &x.Signal)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // TerminalID — Unique identifier for an Agent-owned terminal within a session.
 type TerminalID string
 
@@ -3097,6 +5924,24 @@ type TerminalOutput struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes TerminalOutput, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TerminalOutput) UnmarshalJSON(data []byte) error {
+	type plain TerminalOutput
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // TerminalOutputChunk — A chunk of bytes appended to an Agent-owned terminal's output.
@@ -3114,6 +5959,24 @@ type TerminalOutputChunk struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes TerminalOutputChunk, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TerminalOutputChunk) UnmarshalJSON(data []byte) error {
+	type plain TerminalOutputChunk
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // TerminalSize — The size of an Agent-owned terminal in character cells.
 type TerminalSize struct {
 	// Number of columns. At least 1.
@@ -3126,6 +5989,24 @@ type TerminalSize struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes TerminalSize, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TerminalSize) UnmarshalJSON(data []byte) error {
+	type plain TerminalSize
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // TerminalUpdate — An upsert for the stored state of an Agent-owned terminal.
@@ -3169,6 +6050,48 @@ type TerminalUpdate struct {
 	Meta Patch[Meta] `json:"_meta,omitzero"`
 }
 
+// UnmarshalJSON decodes TerminalUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TerminalUpdate) UnmarshalJSON(data []byte) error {
+	type plain TerminalUpdate
+	var aux struct {
+		*plain
+		Command      json.RawMessage `json:"command"`
+		Cwd          json.RawMessage `json:"cwd"`
+		Output       json.RawMessage `json:"output"`
+		ExitStatus   json.RawMessage `json:"exitStatus"`
+		Size         json.RawMessage `json:"size"`
+		Capabilities json.RawMessage `json:"capabilities"`
+		Meta         json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Command != nil {
+		decodeOrDefault(aux.Command, &x.Command)
+	}
+	if aux.Cwd != nil {
+		decodeOrDefault(aux.Cwd, &x.Cwd)
+	}
+	if aux.Output != nil {
+		decodeOrDefault(aux.Output, &x.Output)
+	}
+	if aux.ExitStatus != nil {
+		decodeOrDefault(aux.ExitStatus, &x.ExitStatus)
+	}
+	if aux.Size != nil {
+		decodeOrDefault(aux.Size, &x.Size)
+	}
+	if aux.Capabilities != nil {
+		decodeOrDefault(aux.Capabilities, &x.Capabilities)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // TextCommandInput — All text that was typed after the command name is provided as input.
 type TextCommandInput struct {
 	// Plain-text hint about the input the command expects. The Client can display it
@@ -3180,6 +6103,24 @@ type TextCommandInput struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes TextCommandInput, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TextCommandInput) UnmarshalJSON(data []byte) error {
+	type plain TextCommandInput
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // TextContent — Text provided to or from an LLM.
@@ -3196,6 +6137,28 @@ type TextContent struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes TextContent, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TextContent) UnmarshalJSON(data []byte) error {
+	type plain TextContent
+	var aux struct {
+		*plain
+		Annotations json.RawMessage `json:"annotations"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Annotations != nil {
+		decodeOrDefault(aux.Annotations, &x.Annotations)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // TextResourceContents — Text-based resource contents.
@@ -3216,6 +6179,28 @@ type TextResourceContents struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes TextResourceContents, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TextResourceContents) UnmarshalJSON(data []byte) error {
+	type plain TextResourceContents
+	var aux struct {
+		*plain
+		MIMEType json.RawMessage `json:"mimeType"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // TitledMultiSelectItems — Titled multi-select items use `anyOf` and omit `type`.
 type TitledMultiSelectItems struct {
 	// Titled enum options. Must contain at least one option.
@@ -3228,6 +6213,24 @@ type TitledMultiSelectItems struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes TitledMultiSelectItems, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *TitledMultiSelectItems) UnmarshalJSON(data []byte) error {
+	type plain TitledMultiSelectItems
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ToolCallCancelCapabilities — Capability to cancel a tool call with `tool_call/cancel`.
 //
 // Supplying `{}` advertises support. An omitted or `null` `cancel` does not.
@@ -3238,6 +6241,24 @@ type ToolCallCancelCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ToolCallCancelCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ToolCallCancelCapabilities) UnmarshalJSON(data []byte) error {
+	type plain ToolCallCancelCapabilities
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ToolCallCapabilities — Client-initiated controls a tool call currently supports.
@@ -3255,6 +6276,28 @@ type ToolCallCapabilities struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ToolCallCapabilities, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ToolCallCapabilities) UnmarshalJSON(data []byte) error {
+	type plain ToolCallCapabilities
+	var aux struct {
+		*plain
+		Cancel json.RawMessage `json:"cancel"`
+		Meta   json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Cancel != nil {
+		decodeOrDefault(aux.Cancel, &x.Cancel)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ToolCallContentChunk — A streamed item of tool-call content.
@@ -3275,6 +6318,24 @@ type ToolCallContentChunk struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ToolCallContentChunk, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ToolCallContentChunk) UnmarshalJSON(data []byte) error {
+	type plain ToolCallContentChunk
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ToolCallID — Unique identifier for a tool call within a session.
@@ -3300,6 +6361,28 @@ type ToolCallLocation struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ToolCallLocation, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ToolCallLocation) UnmarshalJSON(data []byte) error {
+	type plain ToolCallLocation
+	var aux struct {
+		*plain
+		Line json.RawMessage `json:"line"`
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Line != nil {
+		decodeOrDefault(aux.Line, &x.Line)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ToolCallPermissionSubject — Permission request details for a tool call.
 type ToolCallPermissionSubject struct {
 	// Details about the tool call requiring permission.
@@ -3314,6 +6397,24 @@ type ToolCallPermissionSubject struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ToolCallPermissionSubject, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ToolCallPermissionSubject) UnmarshalJSON(data []byte) error {
+	type plain ToolCallPermissionSubject
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // ToolCallStatus — Execution status of a tool call.
@@ -3402,6 +6503,56 @@ type ToolCallUpdate struct {
 	Meta Patch[Meta] `json:"_meta,omitzero"`
 }
 
+// UnmarshalJSON decodes ToolCallUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ToolCallUpdate) UnmarshalJSON(data []byte) error {
+	type plain ToolCallUpdate
+	var aux struct {
+		*plain
+		Name         json.RawMessage `json:"name"`
+		Title        json.RawMessage `json:"title"`
+		Kind         json.RawMessage `json:"kind"`
+		Status       json.RawMessage `json:"status"`
+		Content      json.RawMessage `json:"content"`
+		Locations    json.RawMessage `json:"locations"`
+		Capabilities json.RawMessage `json:"capabilities"`
+		Meta         json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Name != nil {
+		decodeOrDefault(aux.Name, &x.Name)
+	}
+	if aux.Title != nil {
+		decodeOrDefault(aux.Title, &x.Title)
+	}
+	if aux.Kind != nil {
+		decodeOrDefault(aux.Kind, &x.Kind)
+	}
+	if aux.Status != nil {
+		decodeOrDefault(aux.Status, &x.Status)
+	}
+	if aux.Content != nil {
+		if err := decodePatchItems[ToolCallContent](aux.Content, &x.Content, true); err != nil {
+			return fmt.Errorf("ToolCallUpdate.content: %w", err)
+		}
+	}
+	if aux.Locations != nil {
+		if err := decodePatchItems[ToolCallLocation](aux.Locations, &x.Locations, true); err != nil {
+			return fmt.Errorf("ToolCallUpdate.locations: %w", err)
+		}
+	}
+	if aux.Capabilities != nil {
+		decodeOrDefault(aux.Capabilities, &x.Capabilities)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // ToolKind — Categories of tools that can be invoked.
 //
 // Tool kinds help Clients choose appropriate icons and optimize how they
@@ -3455,6 +6606,28 @@ type UnknownStateUpdate struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes UnknownStateUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *UnknownStateUpdate) UnmarshalJSON(data []byte) error {
+	type plain UnknownStateUpdate
+	var aux struct {
+		*plain
+		Background json.RawMessage `json:"background"`
+		Meta       json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Background != nil {
+		decodeOrDefault(aux.Background, &x.Background)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // UnsupportedProtocolVersionErrorData — Data for the `-32022` (Unsupported protocol version) error.
 //
 // See protocol docs: [Version Negotiation](https://agentclientprotocol.com/protocol/v2/initialization#version-negotiation)
@@ -3469,6 +6642,24 @@ type UnsupportedProtocolVersionErrorData struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes UnsupportedProtocolVersionErrorData, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *UnsupportedProtocolVersionErrorData) UnmarshalJSON(data []byte) error {
+	type plain UnsupportedProtocolVersionErrorData
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // UpdateSessionNotification — Notification containing a session update from the Agent.
@@ -3487,6 +6678,24 @@ type UpdateSessionNotification struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes UpdateSessionNotification, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *UpdateSessionNotification) UnmarshalJSON(data []byte) error {
+	type plain UpdateSessionNotification
+	var aux struct {
+		*plain
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 // UsageUpdate — Context window and cost update for a session.
@@ -3520,6 +6729,28 @@ type UsageUpdate struct {
 	Meta Patch[Meta] `json:"_meta,omitzero"`
 }
 
+// UnmarshalJSON decodes UsageUpdate, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *UsageUpdate) UnmarshalJSON(data []byte) error {
+	type plain UsageUpdate
+	var aux struct {
+		*plain
+		Cost json.RawMessage `json:"cost"`
+		Meta json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Cost != nil {
+		decodeOrDefault(aux.Cost, &x.Cost)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 // UserMessage — A user message upsert.
 //
 // Only `messageId` is required. `content` has patch semantics:
@@ -3549,4 +6780,28 @@ type UserMessage struct {
 	//
 	// See protocol docs: [Metadata Patches](https://agentclientprotocol.com/protocol/v2/extensibility#metadata-patches)
 	Meta Patch[Meta] `json:"_meta,omitzero"`
+}
+
+// UnmarshalJSON decodes UserMessage, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *UserMessage) UnmarshalJSON(data []byte) error {
+	type plain UserMessage
+	var aux struct {
+		*plain
+		Content json.RawMessage `json:"content"`
+		Meta    json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Content != nil {
+		if err := decodePatchItems[ContentBlock](aux.Content, &x.Content, true); err != nil {
+			return fmt.Errorf("UserMessage.content: %w", err)
+		}
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }

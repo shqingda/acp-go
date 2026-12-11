@@ -265,7 +265,13 @@ type field struct {
 	typ      string // overrides the computed type when set
 }
 
-func (g *generator) fieldDecl(b *bytes.Buffer, f field, patch bool) {
+// goField is a struct field as it will be declared.
+type goField struct {
+	name, typ, tag string
+	f              field
+}
+
+func (g *generator) goField(f field, patch bool) goField {
 	t, nullable := g.typeExpr(f.schema, f.json)
 	if f.typ != "" {
 		t = f.typ
@@ -286,8 +292,91 @@ func (g *generator) fieldDecl(b *bytes.Buffer, f field, patch bool) {
 		t = "*" + t
 		tag += ",omitempty"
 	}
+	return goField{name: goName(f.json), typ: t, tag: tag, f: f}
+}
+
+func (g *generator) fieldDecl(b *bytes.Buffer, f field, patch bool) {
+	gf := g.goField(f, patch)
 	writeDoc(b, "\t", f.schema.str("description"))
-	fmt.Fprintf(b, "\t%s %s `json:%q`\n", goName(f.json), t, tag)
+	fmt.Fprintf(b, "\t%s %s `json:%q`\n", gf.name, gf.typ, gf.tag)
+}
+
+// Tolerant decoding. The schema marks fields whose bad values must not fail
+// the whole message:
+//
+//   - x-deserialize-default-on-error: an invalid value decodes as the
+//     field's default (the zero value; an unset Patch);
+//   - x-deserialize-skip-invalid-items: invalid array items are dropped.
+//
+// x-deserialize-default-on-null needs no code: it marks optional arrays,
+// which encoding/json already decodes from null as empty.
+
+func defaultOnError(f field) bool { return f.schema.get("x-deserialize-default-on-error") == true }
+func skipInvalidItems(f field) bool {
+	return f.schema.get("x-deserialize-skip-invalid-items") == true
+}
+
+// tolerant reports whether a field needs the custom decoding: a field kept as
+// raw JSON can never fail, so it needs none.
+func tolerant(gf goField) bool {
+	if gf.typ == "json.RawMessage" || gf.typ == "Patch[json.RawMessage]" {
+		return false
+	}
+	return defaultOnError(gf.f) || skipInvalidItems(gf.f)
+}
+
+// hasTolerantFields reports whether a struct with these fields gets a
+// generated UnmarshalJSON.
+func (g *generator) hasTolerantFields(fs []field, patch bool) bool {
+	for _, f := range fs {
+		if tolerant(g.goField(f, patch)) {
+			return true
+		}
+	}
+	return false
+}
+
+// emitTolerantUnmarshal writes an UnmarshalJSON for struct gn. It decodes
+// the struct through an alias type (which has no methods, so no recursion),
+// with each tolerant field shadowed by a json.RawMessage of the same JSON
+// name: encoding/json fills the shallowest field with a given name. Then it
+// decodes each raw value by the field's rule.
+func (g *generator) emitTolerantUnmarshal(b *bytes.Buffer, gn string, fs []field, patch bool) {
+	var tf []goField
+	for _, f := range fs {
+		if gf := g.goField(f, patch); tolerant(gf) {
+			tf = append(tf, gf)
+		}
+	}
+	if len(tf) == 0 {
+		return
+	}
+	fmt.Fprintf(b, "// UnmarshalJSON decodes %s, tolerating invalid values where the schema\n// allows it (see decodeOrDefault and decodeItems).\n", gn)
+	fmt.Fprintf(b, "func (x *%s) UnmarshalJSON(data []byte) error {\n", gn)
+	fmt.Fprintf(b, "\ttype plain %s\n\tvar aux struct {\n\t\t*plain\n", gn)
+	for _, gf := range tf {
+		fmt.Fprintf(b, "\t\t%s json.RawMessage `json:%q`\n", gf.name, gf.f.json)
+	}
+	b.WriteString("\t}\n\taux.plain = (*plain)(x)\n\tif err := json.Unmarshal(data, &aux); err != nil {\n\t\treturn err\n\t}\n")
+	for _, gf := range tf {
+		raw := "aux." + gf.name
+		dst := "&x." + gf.name
+		where := fmt.Sprintf("%s.%s", gn, gf.f.json)
+		fmt.Fprintf(b, "\tif %s != nil {\n", raw)
+		switch {
+		case skipInvalidItems(gf.f) && strings.HasPrefix(gf.typ, "Patch[[]"):
+			elem := strings.TrimSuffix(strings.TrimPrefix(gf.typ, "Patch[[]"), "]")
+			fmt.Fprintf(b, "\t\tif err := decodePatchItems[%s](%s, %s, %t); err != nil {\n\t\t\treturn fmt.Errorf(\"%s: %%w\", err)\n\t\t}\n", elem, raw, dst, defaultOnError(gf.f), where)
+		case skipInvalidItems(gf.f) && strings.HasPrefix(gf.typ, "[]"):
+			fmt.Fprintf(b, "\t\tif err := decodeSliceItems[%s](%s, %s, %t); err != nil {\n\t\t\treturn fmt.Errorf(\"%s: %%w\", err)\n\t\t}\n", gf.typ[2:], raw, dst, defaultOnError(gf.f), where)
+		case skipInvalidItems(gf.f):
+			g.fail("%s: skip-invalid-items on non-array type %s", where, gf.typ)
+		default:
+			fmt.Fprintf(b, "\t\tdecodeOrDefault(%s, %s)\n", raw, dst)
+		}
+		b.WriteString("\t}\n")
+	}
+	b.WriteString("\treturn nil\n}\n\n")
 }
 
 func (g *generator) fields(d *object) []field {
@@ -602,6 +691,7 @@ func (g *generator) emitStruct(b *bytes.Buffer, gn, desc string, fs []field, pat
 		g.fieldDecl(b, *meta, patch)
 	}
 	b.WriteString("}\n\n")
+	g.emitTolerantUnmarshal(b, gn, fs, patch)
 }
 
 type flattened struct {
@@ -752,6 +842,12 @@ func (g *generator) emitUnion(b *bytes.Buffer, u *union, d *object) {
 			fmt.Fprintf(b, "// %s is the %q variant of %s.\n", br.goType, br.disc, gn)
 			if br.ref != "" {
 				fmt.Fprintf(b, "type %s %s\n\n", br.goType, goName(br.ref))
+				// A defined type does not inherit methods, so forward the
+				// base type's tolerant decoding.
+				if g.hasTolerantFields(g.structFields(br.ref), g.patchTypes[br.ref]) {
+					fmt.Fprintf(b, "// UnmarshalJSON decodes like %s.\n", goName(br.ref))
+					fmt.Fprintf(b, "func (x *%s) UnmarshalJSON(data []byte) error {\n\treturn (*%s)(x).UnmarshalJSON(data)\n}\n\n", br.goType, goName(br.ref))
+				}
 			} else {
 				fmt.Fprintf(b, "type %s struct{}\n\n", br.goType)
 			}

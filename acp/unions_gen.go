@@ -421,6 +421,28 @@ type ElicitationFormMode struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes ElicitationFormMode, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ElicitationFormMode) UnmarshalJSON(data []byte) error {
+	type plain ElicitationFormMode
+	var aux struct {
+		*plain
+		Meta       json.RawMessage `json:"_meta"`
+		ToolCallID json.RawMessage `json:"toolCallId"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	if aux.ToolCallID != nil {
+		decodeOrDefault(aux.ToolCallID, &x.ToolCallID)
+	}
+	return nil
+}
+
 func (*ElicitationFormMode) isCreateElicitationRequest() {}
 
 // ElicitationURLMode — URL-based elicitation mode where the Client directs the user to a URL.
@@ -446,6 +468,28 @@ type ElicitationURLMode struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes ElicitationURLMode, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *ElicitationURLMode) UnmarshalJSON(data []byte) error {
+	type plain ElicitationURLMode
+	var aux struct {
+		*plain
+		Meta       json.RawMessage `json:"_meta"`
+		ToolCallID json.RawMessage `json:"toolCallId"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	if aux.ToolCallID != nil {
+		decodeOrDefault(aux.ToolCallID, &x.ToolCallID)
+	}
+	return nil
 }
 
 func (*ElicitationURLMode) isCreateElicitationRequest() {}
@@ -533,6 +577,32 @@ type DiffChangeAdd struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes DiffChangeAdd, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *DiffChangeAdd) UnmarshalJSON(data []byte) error {
+	type plain DiffChangeAdd
+	var aux struct {
+		*plain
+		FileType json.RawMessage `json:"fileType"`
+		MIMEType json.RawMessage `json:"mimeType"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.FileType != nil {
+		decodeOrDefault(aux.FileType, &x.FileType)
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 func (*DiffChangeAdd) isDiffChange() {}
 
 // DiffChangeDelete is the "delete" variant of DiffChange.
@@ -555,6 +625,32 @@ type DiffChangeDelete struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes DiffChangeDelete, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *DiffChangeDelete) UnmarshalJSON(data []byte) error {
+	type plain DiffChangeDelete
+	var aux struct {
+		*plain
+		FileType json.RawMessage `json:"fileType"`
+		MIMEType json.RawMessage `json:"mimeType"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.FileType != nil {
+		decodeOrDefault(aux.FileType, &x.FileType)
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 func (*DiffChangeDelete) isDiffChange() {}
 
 // DiffChangeModify is the "modify" variant of DiffChange.
@@ -575,6 +671,32 @@ type DiffChangeModify struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes DiffChangeModify, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *DiffChangeModify) UnmarshalJSON(data []byte) error {
+	type plain DiffChangeModify
+	var aux struct {
+		*plain
+		FileType json.RawMessage `json:"fileType"`
+		MIMEType json.RawMessage `json:"mimeType"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.FileType != nil {
+		decodeOrDefault(aux.FileType, &x.FileType)
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 func (*DiffChangeModify) isDiffChange() {}
@@ -601,6 +723,32 @@ type DiffChangeMove struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes DiffChangeMove, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *DiffChangeMove) UnmarshalJSON(data []byte) error {
+	type plain DiffChangeMove
+	var aux struct {
+		*plain
+		FileType json.RawMessage `json:"fileType"`
+		MIMEType json.RawMessage `json:"mimeType"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.FileType != nil {
+		decodeOrDefault(aux.FileType, &x.FileType)
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 func (*DiffChangeMove) isDiffChange() {}
 
 // DiffChangeCopy is the "copy" variant of DiffChange.
@@ -623,6 +771,32 @@ type DiffChangeCopy struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes DiffChangeCopy, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *DiffChangeCopy) UnmarshalJSON(data []byte) error {
+	type plain DiffChangeCopy
+	var aux struct {
+		*plain
+		FileType json.RawMessage `json:"fileType"`
+		MIMEType json.RawMessage `json:"mimeType"`
+		Meta     json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.FileType != nil {
+		decodeOrDefault(aux.FileType, &x.FileType)
+	}
+	if aux.MIMEType != nil {
+		decodeOrDefault(aux.MIMEType, &x.MIMEType)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 func (*DiffChangeCopy) isDiffChange() {}
@@ -1154,6 +1328,32 @@ type SessionConfigSelect struct {
 	Meta Meta `json:"_meta,omitempty"`
 }
 
+// UnmarshalJSON decodes SessionConfigSelect, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionConfigSelect) UnmarshalJSON(data []byte) error {
+	type plain SessionConfigSelect
+	var aux struct {
+		*plain
+		Description json.RawMessage `json:"description"`
+		Category    json.RawMessage `json:"category"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Category != nil {
+		decodeOrDefault(aux.Category, &x.Category)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
+}
+
 func (*SessionConfigSelect) isSessionConfigOption() {}
 
 // SessionConfigBoolean — A boolean on/off toggle session configuration option payload.
@@ -1179,6 +1379,32 @@ type SessionConfigBoolean struct {
 	//
 	// See protocol docs: [Extensibility](https://agentclientprotocol.com/protocol/v2/extensibility)
 	Meta Meta `json:"_meta,omitempty"`
+}
+
+// UnmarshalJSON decodes SessionConfigBoolean, tolerating invalid values where the schema
+// allows it (see decodeOrDefault and decodeItems).
+func (x *SessionConfigBoolean) UnmarshalJSON(data []byte) error {
+	type plain SessionConfigBoolean
+	var aux struct {
+		*plain
+		Description json.RawMessage `json:"description"`
+		Category    json.RawMessage `json:"category"`
+		Meta        json.RawMessage `json:"_meta"`
+	}
+	aux.plain = (*plain)(x)
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if aux.Description != nil {
+		decodeOrDefault(aux.Description, &x.Description)
+	}
+	if aux.Category != nil {
+		decodeOrDefault(aux.Category, &x.Category)
+	}
+	if aux.Meta != nil {
+		decodeOrDefault(aux.Meta, &x.Meta)
+	}
+	return nil
 }
 
 func (*SessionConfigBoolean) isSessionConfigOption() {}
@@ -1250,6 +1476,11 @@ type SessionUpdateVariant interface{ isSessionUpdate() }
 // UserMessageChunk is the "user_message_chunk" variant of SessionUpdate.
 type UserMessageChunk ContentChunk
 
+// UnmarshalJSON decodes like ContentChunk.
+func (x *UserMessageChunk) UnmarshalJSON(data []byte) error {
+	return (*ContentChunk)(x).UnmarshalJSON(data)
+}
+
 func (*UserMessageChunk) isSessionUpdate() {}
 
 func (*UserMessage) isSessionUpdate() {}
@@ -1257,12 +1488,22 @@ func (*UserMessage) isSessionUpdate() {}
 // AgentMessageChunk is the "agent_message_chunk" variant of SessionUpdate.
 type AgentMessageChunk ContentChunk
 
+// UnmarshalJSON decodes like ContentChunk.
+func (x *AgentMessageChunk) UnmarshalJSON(data []byte) error {
+	return (*ContentChunk)(x).UnmarshalJSON(data)
+}
+
 func (*AgentMessageChunk) isSessionUpdate() {}
 
 func (*AgentMessage) isSessionUpdate() {}
 
 // AgentThoughtChunk is the "agent_thought_chunk" variant of SessionUpdate.
 type AgentThoughtChunk ContentChunk
+
+// UnmarshalJSON decodes like ContentChunk.
+func (x *AgentThoughtChunk) UnmarshalJSON(data []byte) error {
+	return (*ContentChunk)(x).UnmarshalJSON(data)
+}
 
 func (*AgentThoughtChunk) isSessionUpdate() {}
 
