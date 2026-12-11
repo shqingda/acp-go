@@ -210,6 +210,12 @@ and cancels a turn:
 ACP_E2E_OGMA=~/Projects/ogma/dist/ogma.mjs go test -run Ogma -v ./examples/chat
 ```
 
+CI does not run this test yet. Ogma's `--acp` v2 endpoint is not on its `main` branch yet, so CI
+has nothing to build it from. Building Ogma also needs Node 26.12.1 or later, pnpm 12, a C
+compiler for its native helpers, and about 270 MB of dependencies. Once v2 is on Ogma's `main`, a
+separate CI job can check it out at a pinned commit, run `pnpm install --frozen-lockfile` and
+`node scripts/build.mjs`, and set `ACP_E2E_OGMA`.
+
 **Against any agent**, once you are logged in to it:
 
 ```bash
