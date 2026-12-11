@@ -1,0 +1,14 @@
+{
+  "repository": "agentclientprotocol/agent-client-protocol",
+  "tag": "schema-v2.0.0-beta.6",
+  "files": {
+    "meta.json": {
+      "url": "https://github.com/agentclientprotocol/agent-client-protocol/releases/download/schema-v2.0.0-beta.6/meta.json",
+      "sha256": "575caa94e4b3c9a40167e3d087939aed532749ad67b245a11df576a9573a7782"
+    },
+    "schema.json": {
+      "url": "https://github.com/agentclientprotocol/agent-client-protocol/releases/download/schema-v2.0.0-beta.6/schema.json",
+      "sha256": "6c644be6ba659c09916dfc18700348d64472ad0534da1c83c8ed104eeb178963"
+    }
+  }
+}
