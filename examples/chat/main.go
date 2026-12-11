@@ -79,6 +79,10 @@ type result struct {
 	agentInfo       acp.Implementation
 	stopReason      acp.StopReason
 	reply           string
+	sessionID       acp.SessionID
+	messageID       acp.MessageID // the inserted user message
+	permissions     int           // permission requests answered
+	closed          bool          // session/close succeeded
 }
 
 func run(ctx context.Context, cfg config, stdout, stderr io.Writer, stdin io.Reader) (*result, error) {
@@ -139,16 +143,22 @@ func run(ctx context.Context, cfg config, stdout, stderr io.Writer, stdin io.Rea
 	cl.prompted = true
 	cl.mu.Unlock()
 
-	if _, err := agent.Prompt(ctx, &acp.PromptRequest{
+	inserted, err := agent.Prompt(ctx, &acp.PromptRequest{
 		SessionID: sess.SessionID,
 		Prompt:    []acp.ContentBlock{acp.TextBlock(cfg.prompt)},
-	}); err != nil {
+	})
+	if err != nil {
 		return nil, fmt.Errorf("session/prompt: %w", err)
 	}
 
 	// In v2 the prompt response only says the message was inserted. The
 	// turn ends with an idle state update.
-	res := &result{protocolVersion: info.ProtocolVersion, agentInfo: info.Info}
+	res := &result{
+		protocolVersion: info.ProtocolVersion,
+		agentInfo:       info.Info,
+		sessionID:       sess.SessionID,
+		messageID:       inserted.MessageID,
+	}
 	select {
 	case res.stopReason = <-cl.idle:
 	case <-ctx.Done():
@@ -165,7 +175,16 @@ func run(ctx context.Context, cfg config, stdout, stderr io.Writer, stdin io.Rea
 	res.reply = cl.reply()
 	cl.mu.Lock()
 	turnErr := cl.turnErr
+	res.permissions = cl.permissions
 	cl.mu.Unlock()
+
+	// Release the session. session/close is optional for agents, so
+	// "method not found" is fine.
+	if _, err := agent.CloseSession(ctx, &acp.CloseSessionRequest{SessionID: sess.SessionID}); err == nil {
+		res.closed = true
+	} else if acpErrorCode(err) != acp.ErrorCodeMethodNotFound {
+		fmt.Fprintf(stderr, "[session/close failed: %v]\n", err)
+	}
 	if turnErr != nil {
 		if turnErr.Code == acp.ErrorCodeAuthRequired {
 			return res, fmt.Errorf("the agent needs you to log in first; auth methods it offers: %s", describeAuth(info.AuthMethods))
@@ -173,6 +192,14 @@ func run(ctx context.Context, cfg config, stdout, stderr io.Writer, stdin io.Rea
 		return res, fmt.Errorf("the turn failed: %w", turnErr)
 	}
 	return res, nil
+}
+
+func acpErrorCode(err error) int64 {
+	var e *acp.Error
+	if errors.As(err, &e) {
+		return e.Code
+	}
+	return 0
 }
 
 func initializeRequest() *acp.InitializeRequest {
@@ -248,12 +275,13 @@ type client struct {
 	verbose  bool
 	idle     chan acp.StopReason
 
-	mu       sync.Mutex
-	session  *state.Session
-	printed  map[acp.MessageID]bool
-	seenRun  bool // a running state was seen, so a later idle ends our turn
-	prompted bool // the prompt was sent
-	turnErr  *acp.Error
+	mu          sync.Mutex
+	session     *state.Session
+	printed     map[acp.MessageID]bool
+	seenRun     bool // a running state was seen, so a later idle ends our turn
+	prompted    bool // the prompt was sent
+	turnErr     *acp.Error
+	permissions int
 }
 
 var _ acp.Client = (*client)(nil)
@@ -329,6 +357,9 @@ func (c *client) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 }
 
 func (c *client) RequestPermission(ctx context.Context, p *acp.RequestPermissionRequest) (*acp.RequestPermissionResponse, error) {
+	c.mu.Lock()
+	c.permissions++
+	c.mu.Unlock()
 	if c.yes {
 		for _, o := range p.Options {
 			if o.Kind == acp.PermissionOptionKindAllowOnce || o.Kind == acp.PermissionOptionKindAllowAlways {

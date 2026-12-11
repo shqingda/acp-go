@@ -11,8 +11,9 @@ the JSON-RPC protocol between code editors and AI coding agents.
   [codex-acp](https://github.com/agentclientprotocol/codex-acp), or write an agent.
 - **Patch semantics.** Update fields distinguish *omitted* (unchanged), `null` (cleared) and a value,
   and package `state` folds `session/update` streams into a session snapshot by ID.
-- **Forward compatible.** Every union keeps unknown variants verbatim, and every enum is open, so
-  a newer agent never breaks decoding.
+- **Forward compatible and tolerant.** Every union keeps unknown variants verbatim, every enum is
+  open, and fields the schema marks as tolerant fall back to their default (or drop bad list
+  items) instead of failing the whole message.
 - **Small.** Standard library only. The JSON-RPC layer is hand-written: newline-delimited
   messages, request/response pairing by ID, ordered notifications, and `context` cancellation.
 
@@ -184,9 +185,10 @@ and `chat` lists the login methods the agent offers.
 - **Codex** (`codex-acp`): set `OPENAI_API_KEY` (the agent's `api-key` method), or sign in with
   ChatGPT via `codex login`.
 
-Verified against `claude-agent-acp` 0.117.0 and `codex-acp` 2.13.0: both negotiate protocol
-version 2 with this SDK, and Claude streams session updates (including unstable kinds such as
-`cursor_update`, which decode as `OtherSessionUpdate`).
+Both `claude-agent-acp` 0.117.0 and `codex-acp` 2.13.0 negotiate protocol version 2 with this
+SDK. Claude streams session updates, including unstable kinds such as `cursor_update`, which
+decode as `OtherSessionUpdate`. A full turn against them has not been run, because it needs a
+login.
 
 ## Tests
 
@@ -196,11 +198,22 @@ go test -race ./...
 
 The suite covers the JSON-RPC layer (pairing, ordering, cancellation, malformed input), the
 generated types (every union shape, patches, open enums), the state reducer, an in-process
-client/agent run, and the chat example against the echo agent as a subprocess. To run a turn
-against a real agent:
+client/agent run, and the chat example against the echo agent as a subprocess.
+
+**Against Ogma, no login needed.** [Ogma](https://github.com/shqingda/ogma)'s `ogma --acp`
+serves ACP v2 and has an offline fixture model (`examples/chat/testdata/ogma-fixture.mjs`). This
+test runs a whole session through the chat example (new session, prompt, a `write_file` tool call
+that asks for permission, idle, close), then resumes it in a new process with a full replay,
+and cancels a turn:
 
 ```bash
-ACP_E2E_AGENT="npx -y @agentclientprotocol/claude-agent-acp" go test -run EndToEnd -v ./examples/chat
+ACP_E2E_OGMA=~/Projects/ogma/dist/ogma.mjs go test -run Ogma -v ./examples/chat
+```
+
+**Against any agent**, once you are logged in to it:
+
+```bash
+ACP_E2E_AGENT="npx -y @agentclientprotocol/codex-acp" go test -run EndToEnd -v ./examples/chat
 ```
 
 ## The schema and the generator
@@ -230,6 +243,12 @@ producing surprising code.
 - **Three kinds of optional field.** Required fields are values. Optional fields where omission and
   `null` mean the same are pointers (or nil slices and maps) with `omitempty`. Patch fields are
   `Patch[T]` with `omitzero`, which needs Go 1.24, because `omitempty` never omits a struct.
+- **Tolerant decoding where the schema asks for it.** For fields marked
+  `x-deserialize-default-on-error` or `x-deserialize-skip-invalid-items`, the generator writes an
+  `UnmarshalJSON` that decodes the struct through a method-less alias type, with those fields
+  shadowed by `json.RawMessage` (encoding/json fills the shallowest field of a name), then decodes
+  each one on its own. A bad value becomes the default (an unset `Patch` for patch fields, never
+  a "clear"); a bad list item is dropped. Required fields without a mark stay strict.
 - **Open enums as string types.** `type ToolKind string` with constants keeps unknown values
   instead of failing.
 - **Small interfaces plus optional ones**, like `http.Flusher`: implementations only write what
