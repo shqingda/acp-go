@@ -46,6 +46,15 @@
 //
 // Every union has an Other variant, so a newer peer never breaks decoding.
 //
+// # Tolerant decoding
+//
+// Besides open unions and open enums, decoding follows the schema's
+// tolerance marks: a field marked x-deserialize-default-on-error that holds
+// an invalid value decodes as its default (nil, or an unset Patch), and a
+// list marked x-deserialize-skip-invalid-items drops the items that do not
+// decode. One malformed field therefore does not fail a whole message.
+// Fields without a mark are decoded strictly.
+//
 // # Patches
 //
 // Update types that patch a stored entity, such as ToolCallUpdate, use
@@ -61,6 +70,18 @@
 // in a later schema breaks the build instead of silently disabling a method:
 //
 //	var _ acp.ListSessionsHandler = (*myAgent)(nil)
+//
+// # Session state
+//
+// Package github.com/shqingda/acp-go/state applies session/update
+// notifications to a snapshot of the session (messages, tool calls,
+// terminals, plans), following the update rules the schema defines.
+//
+// # Versions
+//
+// This package speaks protocol version 2 (CurrentProtocolVersion) and is
+// generated from ACP schema release SchemaVersion. Until ACP v2 is final,
+// a new schema release may change generated types in incompatible ways.
 package acp
 
 //go:generate go run ../internal/acpgen -schema ../schema -out .

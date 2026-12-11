@@ -510,10 +510,15 @@ func (x *AuthMethodTerminal) UnmarshalJSON(data []byte) error {
 type AuthState string
 
 const (
-	AuthStateAuthenticated   AuthState = "authenticated"
+	// Credentials are configured. This does not guarantee that they are valid.
+	AuthStateAuthenticated AuthState = "authenticated"
+	// The user needs to sign in. This includes credentials that are missing,
+	// expired, or known to be invalid.
 	AuthStateUnauthenticated AuthState = "unauthenticated"
-	AuthStateNotRequired     AuthState = "not_required"
-	AuthStateUnknown         AuthState = "unknown"
+	// No authentication is needed, for example because the Agent uses a local model.
+	AuthStateNotRequired AuthState = "not_required"
+	// The Agent cannot currently determine the state.
+	AuthStateUnknown AuthState = "unknown"
 )
 
 // AuthStatusCapabilities — Authentication status capabilities supported by the Agent.
@@ -1419,10 +1424,14 @@ type CompactionID string
 type CompactionStatus string
 
 const (
+	// Compaction has started and has not finished.
 	CompactionStatusInProgress CompactionStatus = "in_progress"
-	CompactionStatusCompleted  CompactionStatus = "completed"
-	CompactionStatusFailed     CompactionStatus = "failed"
-	CompactionStatusCancelled  CompactionStatus = "cancelled"
+	// Compaction finished successfully.
+	CompactionStatusCompleted CompactionStatus = "completed"
+	// Compaction finished unsuccessfully.
+	CompactionStatusFailed CompactionStatus = "failed"
+	// Compaction was cancelled before it finished.
+	CompactionStatusCancelled CompactionStatus = "cancelled"
 )
 
 // CompactionSummaryChunk — A content block appended to a compaction's summary. A first-seen ID creates
@@ -1691,15 +1700,18 @@ func (x *Cost) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ElicitationAction is the value of "action" in a CreateElicitationResponse.
+// ElicitationAction — The value of "action" in CreateElicitationResponse.
 //
 // The set is open: a value this SDK does not know is kept as is.
 type ElicitationAction string
 
 const (
-	ElicitationActionAccept  ElicitationAction = "accept"
+	// The user accepted and provided content.
+	ElicitationActionAccept ElicitationAction = "accept"
+	// The user declined the elicitation.
 	ElicitationActionDecline ElicitationAction = "decline"
-	ElicitationActionCancel  ElicitationAction = "cancel"
+	// The elicitation was cancelled.
+	ElicitationActionCancel ElicitationAction = "cancel"
 )
 
 // CreateElicitationResponse — Response from the Client to an elicitation request.
@@ -1855,10 +1867,14 @@ func (x *Diff) UnmarshalJSON(data []byte) error {
 type DiffFileType string
 
 const (
-	DiffFileTypeText      DiffFileType = "text"
-	DiffFileTypeBinary    DiffFileType = "binary"
+	// Text content.
+	DiffFileTypeText DiffFileType = "text"
+	// Binary or otherwise non-text content.
+	DiffFileTypeBinary DiffFileType = "binary"
+	// Directory entry.
 	DiffFileTypeDirectory DiffFileType = "directory"
-	DiffFileTypeSymlink   DiffFileType = "symlink"
+	// Symbolic link.
+	DiffFileTypeSymlink DiffFileType = "symlink"
 )
 
 // DiffPatch — Renderable patch text and its format.
@@ -1899,6 +1915,17 @@ func (x *DiffPatch) UnmarshalJSON(data []byte) error {
 type DiffPatchFormat string
 
 const (
+	// One or more `diff --git` sections in Git's `--patch` (`-p`) text format.
+	//
+	// Unlike Git, which writes paths relative to the repository root, every
+	// path MUST be absolute, including in `rename from`, `rename to`,
+	// `copy from`, and `copy to` lines, and MUST NOT have a prefix such as
+	// Git's default `a/` and `b/`. Otherwise paths follow Git: `/dev/null`
+	// names the missing side of an added or deleted file in the `---` and
+	// `+++` lines, and paths with unusual characters are quoted as Git quotes
+	// them. Each path, once unquoted, is the same native absolute path string as
+	// the matching `changes` entry. Surrounding commit metadata and email envelopes MUST NOT be
+	// included.
 	DiffPatchFormatGitPatch DiffPatchFormat = "git_patch"
 )
 
@@ -2071,6 +2098,7 @@ func (x *ElicitationSchema) UnmarshalJSON(data []byte) error {
 type ElicitationSchemaType string
 
 const (
+	// Object schema type.
 	ElicitationSchemaTypeObject ElicitationSchemaType = "object"
 )
 
@@ -2376,8 +2404,10 @@ func (x *Icon) UnmarshalJSON(data []byte) error {
 type IconTheme string
 
 const (
+	// Icon designed for light backgrounds.
 	IconThemeLight IconTheme = "light"
-	IconThemeDark  IconTheme = "dark"
+	// Icon designed for dark backgrounds.
+	IconThemeDark IconTheme = "dark"
 )
 
 // IdempotencyKey — A key the Client generates to identify one `session/prompt` submission across attempts.
@@ -2388,18 +2418,40 @@ const (
 // See protocol docs: [Retrying a prompt](https://agentclientprotocol.com/protocol/v2/prompt-lifecycle#retrying-a-prompt)
 type IdempotencyKey string
 
-// StopReason is the value of "stopReason" in a IdleStateUpdate.
+// StopReason — The value of "stopReason" in IdleStateUpdate.
 //
 // The set is open: a value this SDK does not know is kept as is.
 type StopReason string
 
 const (
-	StopReasonEndTurn         StopReason = "end_turn"
-	StopReasonMaxTokens       StopReason = "max_tokens"
+	// The active work ended successfully.
+	// Includes locally handled commands that required no model call.
+	StopReasonEndTurn StopReason = "end_turn"
+	// The active work ended because the Agent reached the maximum number of tokens.
+	StopReasonMaxTokens StopReason = "max_tokens"
+	// The active work ended because the Agent reached the maximum number of
+	// model requests for the foreground work.
 	StopReasonMaxTurnRequests StopReason = "max_turn_requests"
-	StopReasonRefusal         StopReason = "refusal"
-	StopReasonCancelled       StopReason = "cancelled"
-	StopReasonError           StopReason = "error"
+	// The active work ended because the Agent refused to continue.
+	StopReasonRefusal StopReason = "refusal"
+	// The user or Client chose to stop the work: via `session/cancel`, by
+	// closing the session, or through an interaction the Agent offers, such
+	// as a permission option that tells the Agent to stop. A child session
+	// also reports this reason when its parent cancels its work. Other work
+	// the Agent stops for its own reasons uses another reason, such as
+	// `error` for an internal timeout.
+	//
+	// Agents MUST report this stop reason on an idle `state_update` when
+	// cancellation ends active foreground work, even if aborting causes
+	// exceptions. Agents MUST catch these errors and report `cancelled`, not
+	// `error`.
+	StopReasonCancelled StopReason = "cancelled"
+	// The active work ended because something failed.
+	//
+	// This includes pre-insertion foreground work. A prompt failure before
+	// insertion also requires an error response to `session/prompt`. After
+	// insertion, the prompt's response remains successful.
+	StopReasonError StopReason = "error"
 )
 
 // IdleStateUpdate — No foreground work is active. Background activity may continue.
@@ -3353,9 +3405,12 @@ func (x *Notice) UnmarshalJSON(data []byte) error {
 type NoticeSeverity string
 
 const (
-	NoticeSeverityInfo    NoticeSeverity = "info"
+	// Informational notice.
+	NoticeSeverityInfo NoticeSeverity = "info"
+	// Warning notice.
 	NoticeSeverityWarning NoticeSeverity = "warning"
-	NoticeSeverityError   NoticeSeverity = "error"
+	// Error notice.
+	NoticeSeverityError NoticeSeverity = "error"
 )
 
 // NumberPropertySchema — Schema for number (floating-point) properties in an elicitation form.
@@ -3465,9 +3520,13 @@ type PermissionOptionID string
 type PermissionOptionKind string
 
 const (
-	PermissionOptionKindAllowOnce    PermissionOptionKind = "allow_once"
-	PermissionOptionKindAllowAlways  PermissionOptionKind = "allow_always"
-	PermissionOptionKindRejectOnce   PermissionOptionKind = "reject_once"
+	// Allow this operation only this time.
+	PermissionOptionKindAllowOnce PermissionOptionKind = "allow_once"
+	// Allow this operation and remember the choice.
+	PermissionOptionKindAllowAlways PermissionOptionKind = "allow_always"
+	// Reject this operation only this time.
+	PermissionOptionKindRejectOnce PermissionOptionKind = "reject_once"
+	// Reject this operation and remember the choice.
 	PermissionOptionKindRejectAlways PermissionOptionKind = "reject_always"
 )
 
@@ -3521,9 +3580,12 @@ func (x *PlanEntry) UnmarshalJSON(data []byte) error {
 type PlanEntryPriority string
 
 const (
-	PlanEntryPriorityHigh   PlanEntryPriority = "high"
+	// High priority task. Critical to the overall goal.
+	PlanEntryPriorityHigh PlanEntryPriority = "high"
+	// Medium priority task. Important but not critical.
 	PlanEntryPriorityMedium PlanEntryPriority = "medium"
-	PlanEntryPriorityLow    PlanEntryPriority = "low"
+	// Low priority task. Nice to have but not essential.
+	PlanEntryPriorityLow PlanEntryPriority = "low"
 )
 
 // PlanEntryStatus — Status of a plan entry in the execution flow.
@@ -3535,10 +3597,14 @@ const (
 type PlanEntryStatus string
 
 const (
-	PlanEntryStatusPending    PlanEntryStatus = "pending"
+	// The task has not started yet.
+	PlanEntryStatusPending PlanEntryStatus = "pending"
+	// The task is currently being worked on.
 	PlanEntryStatusInProgress PlanEntryStatus = "in_progress"
-	PlanEntryStatusCompleted  PlanEntryStatus = "completed"
-	PlanEntryStatusCancelled  PlanEntryStatus = "cancelled"
+	// The task has been successfully completed.
+	PlanEntryStatusCompleted PlanEntryStatus = "completed"
+	// The task was cancelled before it completed.
+	PlanEntryStatusCancelled PlanEntryStatus = "cancelled"
 )
 
 // PlanID — Unique identifier for a plan within a session.
@@ -4393,8 +4459,10 @@ func (x *ResumeSessionResponse) UnmarshalJSON(data []byte) error {
 type Role string
 
 const (
+	// The assistant side of a conversation.
 	RoleAssistant Role = "assistant"
-	RoleUser      Role = "user"
+	// The user side of a conversation.
+	RoleUser Role = "user"
 )
 
 // RunningStateUpdate — Foreground work is in progress.
@@ -4651,10 +4719,15 @@ type SessionConfigID string
 type SessionConfigOptionCategory string
 
 const (
-	SessionConfigOptionCategoryMode         SessionConfigOptionCategory = "mode"
-	SessionConfigOptionCategoryModel        SessionConfigOptionCategory = "model"
-	SessionConfigOptionCategoryModelConfig  SessionConfigOptionCategory = "model_config"
-	SessionConfigOptionCategorySpeed        SessionConfigOptionCategory = "speed"
+	// Session mode selector.
+	SessionConfigOptionCategoryMode SessionConfigOptionCategory = "mode"
+	// Model selector.
+	SessionConfigOptionCategoryModel SessionConfigOptionCategory = "model"
+	// Model-related configuration parameter.
+	SessionConfigOptionCategoryModelConfig SessionConfigOptionCategory = "model_config"
+	// Response speed selector, such as a fast mode toggle.
+	SessionConfigOptionCategorySpeed SessionConfigOptionCategory = "speed"
+	// Thought/reasoning level selector.
 	SessionConfigOptionCategoryThoughtLevel SessionConfigOptionCategory = "thought_level"
 )
 
@@ -5217,13 +5290,15 @@ func (x *SessionTitleCapabilities) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// SessionConfigValueType is the value of "type" in a SetSessionConfigOptionRequest.
+// SessionConfigValueType — The value of "type" in SetSessionConfigOptionRequest.
 //
 // The set is open: a value this SDK does not know is kept as is.
 type SessionConfigValueType string
 
 const (
-	SessionConfigValueTypeID      SessionConfigValueType = "id"
+	// A `SessionConfigValueId` string value (`type: "id"`).
+	SessionConfigValueTypeID SessionConfigValueType = "id"
+	// A boolean value (`type: "boolean"`).
 	SessionConfigValueTypeBoolean SessionConfigValueType = "boolean"
 )
 
@@ -5394,9 +5469,13 @@ func (x *SetSessionTitleResponse) UnmarshalJSON(data []byte) error {
 type StringFormat string
 
 const (
-	StringFormatEmail    StringFormat = "email"
-	StringFormatURI      StringFormat = "uri"
-	StringFormatDate     StringFormat = "date"
+	// Email address format.
+	StringFormatEmail StringFormat = "email"
+	// URI format.
+	StringFormatURI StringFormat = "uri"
+	// Date format (YYYY-MM-DD).
+	StringFormatDate StringFormat = "date"
+	// Date-time format (RFC 3339).
 	StringFormatDateTime StringFormat = "date-time"
 )
 
@@ -5725,7 +5804,21 @@ func (x *SystemPrompt) UnmarshalJSON(data []byte) error {
 type SystemPromptMode string
 
 const (
-	SystemPromptModeAppend   SystemPromptMode = "append"
+	// Add the content to the Agent's own instructions rather than replacing them.
+	//
+	// Every Agent that advertises `session.systemPrompt` supports this mode.
+	// Agents SHOULD give the content system-level precedence, for example in the
+	// model's system prompt or developer instructions rather than in user-turn
+	// content. Where it is placed and how it is formatted is implementation-defined.
+	SystemPromptModeAppend SystemPromptMode = "append"
+	// Replace the Agent's built-in default instructions with the content.
+	//
+	// This does not change tool availability, MCP servers, permissions, or session
+	// configuration. Context the Agent supplies from the workspace or environment
+	// MAY still be included. Clients that use this mode take responsibility for any
+	// tool guidance or safety instructions the Agent's default instructions
+	// provided, and MUST only use it when the Agent advertises
+	// `session.systemPrompt.mode.override`.
 	SystemPromptModeOverride SystemPromptMode = "override"
 )
 
@@ -6427,12 +6520,20 @@ func (x *ToolCallPermissionSubject) UnmarshalJSON(data []byte) error {
 type ToolCallStatus string
 
 const (
-	ToolCallStatusPending    ToolCallStatus = "pending"
+	// The tool call hasn't started running yet, for example because its input is
+	// streaming, it is awaiting approval, or it is scheduled to run later.
+	ToolCallStatusPending ToolCallStatus = "pending"
+	// The tool call is currently running.
 	ToolCallStatusInProgress ToolCallStatus = "in_progress"
-	ToolCallStatusPaused     ToolCallStatus = "paused"
-	ToolCallStatusCompleted  ToolCallStatus = "completed"
-	ToolCallStatusFailed     ToolCallStatus = "failed"
-	ToolCallStatusCancelled  ToolCallStatus = "cancelled"
+	// The tool call has started, is not running now, and will not continue until
+	// something resumes it. It may return to `in_progress` any number of times.
+	ToolCallStatusPaused ToolCallStatus = "paused"
+	// The tool call completed successfully.
+	ToolCallStatusCompleted ToolCallStatus = "completed"
+	// The tool call failed with an error.
+	ToolCallStatusFailed ToolCallStatus = "failed"
+	// The tool call was cancelled before it completed.
+	ToolCallStatusCancelled ToolCallStatus = "cancelled"
 )
 
 // ToolCallUpdate — Represents an upsert for a tool call that the language model has requested.
@@ -6564,16 +6665,26 @@ func (x *ToolCallUpdate) UnmarshalJSON(data []byte) error {
 type ToolKind string
 
 const (
-	ToolKindRead       ToolKind = "read"
-	ToolKindEdit       ToolKind = "edit"
-	ToolKindDelete     ToolKind = "delete"
-	ToolKindMove       ToolKind = "move"
-	ToolKindSearch     ToolKind = "search"
-	ToolKindExecute    ToolKind = "execute"
-	ToolKindThink      ToolKind = "think"
-	ToolKindFetch      ToolKind = "fetch"
+	// Reading files or data.
+	ToolKindRead ToolKind = "read"
+	// Modifying files or content.
+	ToolKindEdit ToolKind = "edit"
+	// Removing files or data.
+	ToolKindDelete ToolKind = "delete"
+	// Moving or renaming files.
+	ToolKindMove ToolKind = "move"
+	// Searching for information.
+	ToolKindSearch ToolKind = "search"
+	// Running commands or code.
+	ToolKindExecute ToolKind = "execute"
+	// Internal reasoning or planning.
+	ToolKindThink ToolKind = "think"
+	// Retrieving external data.
+	ToolKindFetch ToolKind = "fetch"
+	// Changing the session's mode, a [config option](https://agentclientprotocol.com/protocol/v2/session-config-options) with the `mode` category.
 	ToolKindSwitchMode ToolKind = "switch_mode"
-	ToolKindOther      ToolKind = "other"
+	// Other tool types (default).
+	ToolKindOther ToolKind = "other"
 )
 
 // UnknownStateUpdate — The Agent cannot currently determine foreground activity.

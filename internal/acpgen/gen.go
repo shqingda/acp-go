@@ -640,33 +640,40 @@ func isStringEnum(d *object) bool {
 	return consts > 0
 }
 
-func enumValues(d *object) []string {
+// enumValue is one value of a string enum, with its schema description.
+type enumValue struct {
+	val, desc string
+}
+
+func enumValues(d *object) []enumValue {
 	alts := d.arr("anyOf")
 	if alts == nil {
 		alts = d.arr("oneOf")
 	}
-	var vals []string
+	var vals []enumValue
 	for _, a := range alts {
-		if c, ok := a.(*object).get("const").(string); ok {
-			vals = append(vals, c)
+		ao := a.(*object)
+		if c, ok := ao.get("const").(string); ok {
+			vals = append(vals, enumValue{c, ao.str("description")})
 		}
 	}
 	return vals
 }
 
-func (g *generator) emitEnum(b *bytes.Buffer, gn, desc string, vals []string) {
+func (g *generator) emitEnum(b *bytes.Buffer, gn, desc string, vals []enumValue) {
 	doc := typeDoc(gn, desc)
 	doc += "\n\nThe set is open: a value this SDK does not know is kept as is."
 	writeDoc(b, "", doc)
 	fmt.Fprintf(b, "type %s string\n\n", gn)
 	b.WriteString("const (\n")
 	for _, v := range vals {
-		cn := gn + goName(v)
+		cn := gn + goName(v.val)
 		if prev, dup := g.goNames[cn]; dup {
 			g.fail("constant %s collides with %s", cn, prev)
 		}
 		g.goNames[cn] = gn
-		fmt.Fprintf(b, "\t%s %s = %q\n", cn, gn, v)
+		writeDoc(b, "\t", v.desc)
+		fmt.Fprintf(b, "\t%s %s = %q\n", cn, gn, v.val)
 	}
 	b.WriteString(")\n\n")
 }
@@ -698,7 +705,8 @@ type flattened struct {
 	fields   []field
 	enumName string
 	discKey  string
-	discVals []string
+	discVals []enumValue
+	discDesc string // the discriminator field's description
 }
 
 // flatten computes one struct with the fields of the def and of all its
@@ -749,7 +757,10 @@ func (g *generator) flatten(def string) *flattened {
 		for _, f := range g.fields(ao) {
 			if c, ok := f.schema.get("const").(string); ok {
 				out.discKey = f.json
-				out.discVals = append(out.discVals, c)
+				if out.discDesc == "" {
+					out.discDesc = f.schema.str("description")
+				}
+				out.discVals = append(out.discVals, enumValue{c, ao.str("description")})
 			}
 			fs = append(fs, f)
 		}
@@ -798,7 +809,11 @@ func (g *generator) structFields(def string) []field {
 func (g *generator) emitFlattenEnum(b *bytes.Buffer, def string) {
 	f := g.flatten(def)
 	if f.enumName != "" {
-		g.emitEnum(b, f.enumName, fmt.Sprintf("%s is the value of %q in a %s.", f.enumName, f.discKey, goName(def)), f.discVals)
+		desc := f.discDesc
+		if desc == "" {
+			desc = fmt.Sprintf("The value of %q in %s.", f.discKey, goName(def))
+		}
+		g.emitEnum(b, f.enumName, desc, f.discVals)
 	}
 }
 
