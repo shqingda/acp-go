@@ -28,3 +28,55 @@ jobs:
         run: go generate ./... && git diff --exit-code
       - name: Test
         run: go test -race ./...
+
+  # Runs examples/chat against Ogma's `ogma --acp` with its offline fixture
+  # model. It is informational: continue-on-error keeps a failure here (for
+  # example an Ogma change) from failing the workflow, and no other job
+  # depends on it.
+  ogma-e2e:
+    runs-on: macos-15 # the platform Ogma's own CI builds on
+    timeout-minutes: 15
+    continue-on-error: true
+    env:
+      OGMA_REF: 9dfde1fc48e79d6c17d2b6f82d3b5354da69930f # pinned Ogma commit (9dfde1f); bump on purpose
+      NODE_VERSION: 26.12.1
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: shqingda/ogma
+          ref: ${{ env.OGMA_REF }}
+          path: ogma
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # The installed dependencies and the built CLI depend only on the Ogma
+      # commit and the Node version, so a cache hit skips install and build.
+      - name: Restore built Ogma
+        id: ogma-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ogma/node_modules
+            ogma/dist
+          key: ogma-${{ runner.os }}-${{ runner.arch }}-node${{ env.NODE_VERSION }}-${{ env.OGMA_REF }}
+      - uses: pnpm/action-setup@v6
+        if: steps.ogma-cache.outputs.cache-hit != 'true'
+        with:
+          package_json_file: ogma/package.json
+      - name: Install and build Ogma
+        if: steps.ogma-cache.outputs.cache-hit != 'true'
+        working-directory: ogma
+        run: |
+          pnpm install --frozen-lockfile
+          node scripts/build.mjs
+      - name: Test against Ogma
+        env:
+          ACP_E2E_OGMA: ${{ github.workspace }}/ogma/dist/ogma.mjs
+        run: go test -race -count=1 -run Ogma -v ./examples/chat

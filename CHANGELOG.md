@@ -55,6 +55,8 @@ SHA-256 in `schema/lock.json`. Requires Go 1.24.
   - An opt-in end-to-end test against Ogma's `ogma --acp` with its offline fixture model
     (`ACP_E2E_OGMA`). It covers new session, prompt, a tool call with a permission request, idle,
     close, resume with replay, and cancel.
+- CI: Go 1.24 and stable run gofmt, vet, the generated-code check and `go test -race`. A separate
+  informational job runs the Ogma end-to-end test against a pinned Ogma commit.
 
 ### Known limitations
 
