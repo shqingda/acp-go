@@ -6,6 +6,19 @@ import (
 	"strings"
 )
 
+// methodNames 覆盖从参数类型推导出的 Go 方法名。
+var methodNames = map[string]string{
+	"LoginAuthRequest":          "Login",
+	"LogoutAuthRequest":         "Logout",
+	"UpdateSessionNotification": "SessionUpdate",
+}
+
+// requiredMethods 只列出每一端必须实现的方法，其余方法各自生成可选接口。
+var requiredMethods = map[string]map[string]bool{
+	"agent":  set("initialize", "session/new", "session/prompt", "session/cancel"),
+	"client": set("session/request_permission", "session/update"),
+}
+
 type method struct {
 	side     string // "agent" (the agent handles it) or "client"
 	wire     string // "session/prompt"
@@ -20,7 +33,7 @@ type method struct {
 
 func (m *method) notification() bool { return m.result == "" }
 
-// handlerIface is the name of the optional interface for m.
+// handlerIface 返回该方法的可选接口名。
 func (m *method) handlerIface() string { return m.goMethod + "Handler" }
 
 func (g *generator) methods() []*method {
@@ -64,9 +77,7 @@ func (g *generator) methods() []*method {
 	return out
 }
 
-// optionalParams finds the methods whose params may be omitted: in the
-// schema's message rules, the entry for such a method does not list
-// "params" as required.
+// optionalParams 查找消息规则中允许省略 params 的方法。
 func (g *generator) optionalParams() map[string]bool {
 	out := map[string]bool{}
 	var walk func(v any)
@@ -119,9 +130,7 @@ func (g *generator) emitMethods() (methods, client, agent []byte) {
 	return mb.Bytes(), cb.Bytes(), ab.Bytes()
 }
 
-// emitSide writes, into handler, the interfaces and the dispatcher for the
-// methods side handles, and into caller, the methods of callerConn that send
-// them.
+// emitSide 为接收端生成处理接口与分发逻辑，同时为另一端生成调用方法。
 func (g *generator) emitSide(handler, caller *bytes.Buffer, ms []*method, side, iface, callerConn string) {
 	var mine []*method
 	for _, m := range ms {
