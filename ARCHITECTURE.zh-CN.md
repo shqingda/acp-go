@@ -1,5 +1,14 @@
 # acp-go 源码导读
 
+acp-go 是 ACP v2 的 Go SDK，只负责消息、连接和会话更新的含义，不含模型、界面或存储。
+
+```text
+acp/       协议类型，客户端和智能体两侧的连接，启动智能体子进程
+  └─ jsonrpc/   逐行读写 JSON，匹配请求与响应，取消和排队
+state/     把会话更新累积成当前状态，依赖 acp/
+internal/acpgen   读取 schema/ 里锁定的 Schema，生成 acp/*_gen.go
+```
+
 从一次 `session/prompt` 开始读。客户端用 [ClientConn.Prompt](acp/client_gen.go) 发请求，[Conn.Call](jsonrpc/conn.go) 负责匹配响应。会话进度通过独立的 `session/update` 通知送达。收到请求响应只能说明这次调用有了结果，判断回合是否结束要读会话状态。
 
 ## 连接里的两条路径
@@ -36,3 +45,13 @@
 - [methods.go](internal/acpgen/methods.go) 生成双向调用和处理器接口。
 
 改生成器后运行 `go generate ./...`，核对 `acp/*_gen.go`。纯重构要求生成文件逐字节一致。
+
+## 关键取舍
+
+| 决定 | 得到什么 | 代价 |
+|---|---|---|
+| 通知按序，请求并发 | 更新不会乱序，慢请求不挡住别人 | 处理器要自己保证并发安全 |
+| 队列不设上限 | 读循环不会和处理器互相等待 | 处理长期落后时积压内存 |
+| 类型由 Schema 生成 | 协议升级时不靠手抄 | 要维护生成器 |
+| `Patch` 区分缺失和 `null` | 增量更新不会误清字段 | 读取比普通指针多一步 |
+| 没有第三方运行时依赖 | 引入成本低 | JSON-RPC 由自己维护 |
