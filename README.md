@@ -3,6 +3,8 @@
 A Go SDK for version 2 of the [Agent Client Protocol](https://agentclientprotocol.com) (ACP),
 the JSON-RPC protocol between code editors and AI coding agents.
 
+[中文源码导读](ARCHITECTURE.zh-CN.md)
+
 - **ACP v2 only.** Types are generated from the official schema release
   [`schema-v2.0.0-beta.6`](https://github.com/agentclientprotocol/agent-client-protocol/releases/tag/schema-v2.0.0-beta.6),
   pinned by SHA-256.
