@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 )
 
+// Patch 表示更新中的可选字段。缺失时保留原值，null 清空，显式赋值时替换，包括零值。
+//
 // Patch is an optional field of an update that changes a stored value. On
 // the wire it has three states, and so does Patch:
 //

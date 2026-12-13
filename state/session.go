@@ -153,10 +153,12 @@ func (s *Session) Apply(n *acp.UpdateSessionNotification) error {
 	return nil
 }
 
+// ApplyUpdate 按更新种类合并会话状态。调用方负责按接收顺序串行调用。
+//
 // ApplyUpdate applies one session update.
 func (s *Session) ApplyUpdate(u acp.SessionUpdate) {
 	switch v := u.Variant.(type) {
-	// Messages: chunks append, whole messages upsert.
+	// 分片追加到原消息，完整消息按 ID 更新，时间线只记录首次出现的位置。
 	case *acp.UserMessageChunk:
 		s.appendChunk(v.MessageID, RoleUser, v.Content)
 	case *acp.AgentMessageChunk:
@@ -200,6 +202,7 @@ func (s *Session) ApplyUpdate(u acp.SessionUpdate) {
 	case *acp.ConfigOptionUpdate:
 		s.ConfigOptions = v.ConfigOptions
 	case *acp.SessionInfoUpdate:
+		// 省略标题时保留原值，null 清空指针，空字符串仍是有效的新标题。
 		v.Title.ApplyToPtr(&s.Title)
 		v.UpdatedAt.ApplyToPtr(&s.UpdatedAt)
 		acp.ApplyMetaPatch(&s.Meta, v.Meta)

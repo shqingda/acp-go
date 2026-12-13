@@ -66,13 +66,13 @@ type Conn struct {
 	w   io.Writer
 	log *slog.Logger
 
-	writeMu sync.Mutex
+	writeMu sync.Mutex // 只串行写完整帧，不覆盖编码或等待响应的时间
 
 	nextID atomic.Int64
 
 	mu       sync.Mutex
-	pending  map[ID]chan *response     // outbound calls waiting for a response
-	inflight map[ID]context.CancelFunc // inbound requests being handled
+	pending  map[ID]chan *response     // 本端发起的调用，等待对端回复
+	inflight map[ID]context.CancelFunc // 对端发来的请求，入队前就可以取消
 	started  bool
 
 	queue *queue
@@ -219,7 +219,7 @@ func (c *Conn) Call(ctx context.Context, method string, params, result any) erro
 		return nil
 	case <-ctx.Done():
 		c.forget(id)
-		// Best effort: the peer may be gone, or may ignore it.
+		// 本地已停止等待。对端可能已退出或忽略取消通知。
 		_ = c.Notify(context.Background(), CancelRequestMethod, map[string]ID{"requestId": id})
 		return ctx.Err()
 	case <-c.readDone:
@@ -251,13 +251,10 @@ func (c *Conn) closedErr() error {
 
 // write encodes m as one line and writes it.
 func (c *Conn) write(m *wireMessage) error {
-	b, err := json.Marshal(m)
+	b, err := m.encodeLine()
 	if err != nil {
 		return fmt.Errorf("jsonrpc: encoding message: %w", err)
 	}
-	// encoding/json escapes control characters in strings, so b has no
-	// newline in it and the line framing holds.
-	b = append(b, '\n')
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 	if _, err := c.w.Write(b); err != nil {
@@ -297,30 +294,13 @@ func (c *Conn) readLoop() {
 }
 
 func (c *Conn) handleLine(line []byte) {
-	line = bytes.TrimSpace(line)
-	if line[0] == '[' {
-		c.replyError(nil, NewError(CodeInvalidRequest, "batch requests are not supported"))
-		return
-	}
 	var m rawMessage
-	if err := json.Unmarshal(line, &m); err != nil {
-		c.log.Warn("jsonrpc: malformed message", "error", err)
-		c.replyError(nil, NewError(CodeParseError, "parse error"))
+	id, err := m.decode(line, c.log)
+	if err != nil {
+		c.replyError(nil, err)
 		return
 	}
-	if m.JSONRPC != "2.0" {
-		c.replyError(nil, NewError(CodeInvalidRequest, `"jsonrpc" must be "2.0"`))
-		return
-	}
-
-	hasID := len(m.ID) > 0 && string(m.ID) != "null"
-	var id ID
-	if hasID {
-		if err := json.Unmarshal(m.ID, &id); err != nil {
-			c.replyError(nil, NewError(CodeInvalidRequest, err.Error()))
-			return
-		}
-	}
+	hasID := id.IsValid()
 
 	switch {
 	case m.Method != "" && m.Result == nil && m.Error == nil:
@@ -346,8 +326,7 @@ func (c *Conn) handleLine(line []byte) {
 
 func (c *Conn) enqueueNotification(method string, params json.RawMessage) {
 	if method == CancelRequestMethod {
-		// Handled here, not in the dispatcher, so that a cancellation is
-		// not stuck behind the work it is meant to stop.
+		// 取消直接在读循环中处理，否则可能排在它要打断的工作之后。
 		var p struct {
 			RequestID ID `json:"requestId"`
 		}
@@ -365,8 +344,7 @@ func (c *Conn) enqueueNotification(method string, params json.RawMessage) {
 }
 
 func (c *Conn) enqueueRequest(id ID, method string, params json.RawMessage) {
-	// The request context exists from the moment the request is read, so a
-	// cancellation that arrives while the request is still queued counts.
+	// 先登记再入队，确保排队期间收到的取消也能传给处理器。
 	ctx, cancel := context.WithCancel(c.baseCtx)
 	c.mu.Lock()
 	if _, dup := c.inflight[id]; dup {
@@ -400,6 +378,7 @@ func (c *Conn) deliverResponse(hasID bool, id ID, m *rawMessage) {
 	ch <- &response{result: m.Result, err: m.Error}
 }
 
+// dispatch 顺序执行通知，遇到请求则并发处理。退出时不等待已启动的请求返回。
 func (c *Conn) dispatch(h Handler) {
 	defer close(c.allDone)
 	defer c.cancelBase()
@@ -470,70 +449,4 @@ func (c *Conn) replyError(id *ID, e *Error) {
 type response struct {
 	result json.RawMessage
 	err    *Error
-}
-
-// rawMessage is the decoding shape of any message. ID stays raw so that an
-// absent ID and an explicit null can be told apart.
-type rawMessage struct {
-	JSONRPC string          `json:"jsonrpc"`
-	ID      json.RawMessage `json:"id"`
-	Method  string          `json:"method"`
-	Params  json.RawMessage `json:"params"`
-	Result  json.RawMessage `json:"result"`
-	Error   *Error          `json:"error"`
-}
-
-// wireMessage is the encoding shape of any message.
-type wireMessage struct {
-	ID     *ID
-	Method string
-	Params any
-	Result any
-	Error  *Error
-
-	hasResult bool // write "result" even when Result is nil (as null)
-	nullID    bool // write "id": null (error responses to unparseable input)
-}
-
-// MarshalJSON writes exactly the members the message kind needs.
-func (m *wireMessage) MarshalJSON() ([]byte, error) {
-	var buf bytes.Buffer
-	buf.WriteString(`{"jsonrpc":"2.0"`)
-	writeMember := func(name string, v any) error {
-		b, err := json.Marshal(v)
-		if err != nil {
-			return err
-		}
-		buf.WriteString(`,"` + name + `":`)
-		buf.Write(b)
-		return nil
-	}
-	if m.ID != nil {
-		if err := writeMember("id", m.ID); err != nil {
-			return nil, err
-		}
-	} else if m.nullID {
-		buf.WriteString(`,"id":null`)
-	}
-	if m.Method != "" {
-		if err := writeMember("method", m.Method); err != nil {
-			return nil, err
-		}
-		if m.Params != nil {
-			if err := writeMember("params", m.Params); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if m.Error != nil {
-		if err := writeMember("error", m.Error); err != nil {
-			return nil, err
-		}
-	} else if m.hasResult {
-		if err := writeMember("result", m.Result); err != nil {
-			return nil, err
-		}
-	}
-	buf.WriteByte('}')
-	return buf.Bytes(), nil
 }
